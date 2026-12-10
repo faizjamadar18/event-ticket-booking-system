@@ -21,6 +21,12 @@ Install Node.js 24 and npm. From the repository root, run `npm ci` to install bo
 
 Run `npm run build` from the root to compile the API and build the SPA. Run `npm start -w backend` to launch the compiled API. Vite writes the static frontend to `frontend/dist/`.
 
+## Try authentication
+
+Open the frontend and choose **Register**. A successful registration opens `/dashboard`. Refresh to check that the session persists, then log out and use **Login** with the same credentials. Visiting the dashboard while signed out redirects to login.
+
+Vite proxies `/api` to port 3000. Set `API_PROXY_TARGET` in the frontend process environment if the backend listens elsewhere. For deployment, serve the frontend and API under the same HTTPS origin, route SPA paths to `index.html`, and set `NODE_ENV=production` for secure cookies. The HTTP-only session cookie expires after 24 hours. Logging in rotates the account's token and logging out revokes it.
+
 ## Tests
 
 Run `npm test` from the root for both Vitest suites. For backend persistence tests, start a separate MongoDB service on loopback port 27017. Vitest skips environment files and sets a fresh local database URI for each backend test file. The registration suite removes its generated database after the run. The smoke tests can run without a MongoDB service. To focus on one file, pass its workspace-relative path:
@@ -30,9 +36,11 @@ npm test -w backend -- test/app.test.ts
 npm test -w frontend -- src/App.test.tsx
 ```
 
-The scaffold test run on 11 December 2026 passed both suites (one backend test and one frontend test). The backend smoke test sends an HTTP request through Supertest. The frontend test renders the application with React Testing Library and checks the visible heading. See [AGENTS.md](AGENTS.md) for the TDD workflow and build plan.
+The authentication test run passed all 7 backend and 5 frontend tests. A separate Chrome check against an isolated local database exercised registration, dashboard refresh, logout, direct navigation while signed out, and login. See [AGENTS.md](AGENTS.md) for the TDD workflow and build plan.
 
 ## My AI Usage
+
+Codex implemented and tested the authentication API, React pages and Vite proxy. The frontend tests used simulated API responses for redirects and errors. A browser check then exercised the same flow against Express and MongoDB with real session cookies. The complete flow is awaiting candidate review.
 
 Codex standardized historical commit attribution while preserving each project snapshot and its TDD order. For future contributions, enable the shared message check with `git config --local core.hooksPath .githooks` and follow the commit examples in AGENTS.md.
 
