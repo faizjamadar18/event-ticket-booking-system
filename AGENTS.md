@@ -5,9 +5,9 @@ This is an original Incubyte interview kata. Use Luma (lu.ma) as the design refe
 ## Before changing the project
 
 - Read [the assessment brief](docs/assessment.md) for the routes, permissions, business rules and submission checklist. The two PDFs linked there are the original instructions.
-- Keep the REST API in `backend/` (Node.js, TypeScript, Express, persistent MongoDB) and the SPA in `frontend/` (React, Tailwind, HTML5 and CSS3).
+- Keep the REST API in `backend/` (Node.js, TypeScript, Express, MongoDB Atlas) and the SPA in `frontend/` (React, Tailwind, HTML5 and CSS3).
 - Use the [README](README.md) for local development commands. Run a focused Vitest test during each red-green cycle and run both suites with `npm test` from the root before finishing a green change.
-- Exercise backend HTTP behavior through Supertest against the Express app in `backend/src/app.ts`. Importing it leaves database and listener startup to `server.ts`. Use a dedicated test database for tests that exercise persistence.
+- Exercise backend HTTP behavior through Supertest against the Express app in `backend/src/app.ts`. Importing it leaves database and listener startup to `server.ts`. Keep Atlas credentials private. Leave backend/.env to the application runtime. Use an isolated test database for persistence tests.
 - Render frontend components with React Testing Library under Vitest's jsdom environment. Prefer accessible queries such as `getByRole`. The shared test setup loads jest-dom matchers and cleans up after each test.
 - At the end of every task, tell the user the next concrete step according to the assessment and the build plan below.
 
