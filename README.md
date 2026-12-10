@@ -34,6 +34,8 @@ The scaffold test run on 11 December 2026 passed both suites (one backend test a
 
 ## My AI Usage
 
+Codex standardized historical commit attribution while preserving each project snapshot and its TDD order. For future contributions, enable the shared message check with `git config --local core.hooksPath .githooks` and follow the commit examples in AGENTS.md.
+
 OpenAI Codex read the assessment and FAQ, organized the repository, and drafted the requirements and contributor instructions. For this setup, AI helped translate the booking rules and submission requirements into a reference that future sessions can use. The original PDFs remain available to check that interpretation.
 
 Codex also configured the npm workspaces and testing tools, wrote the smoke tests first, and wired up the Express and React entry points. Keeping database startup separate from the Express app made the HTTP smoke test runnable without a database service.

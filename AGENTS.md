@@ -24,6 +24,8 @@ After scaffolding, build registration and login first, then token protection and
 
 ## Every AI-assisted session and commit
 
-- Use frequent, descriptive commits. Describe the AI's actual contribution in the commit body, including help with planning, documentation, boilerplate, tests or debugging. End with two empty lines followed by a Git trailer for each AI tool used. For Codex use `Co-authored-by: OpenAI Codex <AI@users.noreply.github.com>`. Verify the stored spacing and trailer with `git log -1 --format=%B`.
+- Use an imperative subject in the form `type: summary` (optional scope). Retain `(red)` and `(green)` on the corresponding TDD commits. Keep the contributor's configured GitHub-linked identity as primary author.
+- Describe AI assistance in the body. End with two empty lines followed by a co-author trailer for each assisting tool. For Codex use `Co-authored-by: Codex <codex@openai.com>`. Use `git commit --cleanup=verbatim -F <message-file>` to preserve spacing, then verify with `git log -1 --format=%B`. Human-only commits need no AI trailer.
+- Enable the repository's commit-message check in each new clone with `git config --local core.hooksPath .githooks`.
 - Archive every assessment conversation, including setup, under [prompts/](prompts/README.md). Preserve the complete original export or a public share link. When a session is still open, report its archive as pending until its complete history is saved.
 - Keep the root README section titled **My AI Usage** current with the tools, concrete tasks, and observed effects on the workflow. Leave the candidate's personal reflections and claims of manual verification to the candidate.
