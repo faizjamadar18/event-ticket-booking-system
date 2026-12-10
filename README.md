@@ -39,3 +39,5 @@ OpenAI Codex read the assessment and FAQ, organized the repository, and drafted 
 Codex also configured the npm workspaces and testing tools, wrote the smoke tests first, and wired up the Express and React entry points. Keeping database startup separate from the Express app made the HTTP smoke test runnable without a database service.
 
 Codex updated the development instructions for Atlas, configured isolated test databases, and wrote the first registration test. Running it with an unusable application URI confirmed the test reached its HTTP assertion independently of Atlas.
+
+Codex implemented the first successful registration case. The endpoint stores a salted scrypt password hash and uses the normalized email as the MongoDB document ID. The integration test exercised the change on its isolated database.
