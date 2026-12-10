@@ -31,3 +31,15 @@ it('creates an account for a visitor with a valid email and password', async () 
     .send({ email: 'visitor@example.com', password: 'a-test-password-123' })
     .expect(201)
 })
+
+it('rejects registering the same normalized email twice', async () => {
+  const register = (email: string) => request(app).post('/api/auth/register')
+    .send({ email, password: 'initial-password' })
+  await register('Repeat@example.com').expect(201)
+  await register(' repeat@example.com ').expect(409)
+})
+
+it('rejects an invalid registration email', async () => {
+  await request(app).post('/api/auth/register')
+    .send({ email: 'invalid', password: 'test-password' }).expect(400)
+})
