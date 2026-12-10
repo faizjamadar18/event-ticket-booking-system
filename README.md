@@ -23,7 +23,7 @@ Run `npm run build` from the root to compile the API and build the SPA. Run `npm
 
 ## Tests
 
-Run `npm test` from the root for both Vitest suites. The smoke tests can run without a MongoDB service. To focus on one file, pass its workspace-relative path:
+Run `npm test` from the root for both Vitest suites. For backend persistence tests, start a separate MongoDB service on loopback port 27017. Vitest skips environment files and sets a fresh local database URI for each backend test file. The registration suite removes its generated database after the run. The smoke tests can run without a MongoDB service. To focus on one file, pass its workspace-relative path:
 
 ```sh
 npm test -w backend -- test/app.test.ts
@@ -38,4 +38,4 @@ OpenAI Codex read the assessment and FAQ, organized the repository, and drafted 
 
 Codex also configured the npm workspaces and testing tools, wrote the smoke tests first, and wired up the Express and React entry points. Keeping database startup separate from the Express app made the HTTP smoke test runnable without a database service.
 
-Codex updated the development instructions for Atlas and kept credentials out of the repository.
+Codex updated the development instructions for Atlas, configured isolated test databases, and wrote the first registration test. Running it with an unusable application URI confirmed the test reached its HTTP assertion independently of Atlas.
