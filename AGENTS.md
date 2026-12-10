@@ -6,7 +6,14 @@ This is an original Incubyte interview kata. Use Luma (lu.ma) as the design refe
 
 - Read [the assessment brief](docs/assessment.md) for the routes, permissions, business rules and submission checklist. The two PDFs linked there are the original instructions.
 - Keep the REST API in `backend/` (Node.js, TypeScript, Express, persistent MongoDB) and the SPA in `frontend/` (React, Tailwind, HTML5 and CSS3).
-- The initial milestone is repository setup only. Begin feature work when requested. Document actual run and test commands in the root README as soon as the relevant tooling exists.
+- Use the [README](README.md) for local development commands. Run a focused Vitest test during each red-green cycle and run both suites with `npm test` from the root before finishing a green change.
+- Exercise backend HTTP behavior through Supertest against the Express app in `backend/src/app.ts`. Importing it leaves database and listener startup to `server.ts`. Use a dedicated test database for tests that exercise persistence.
+- Render frontend components with React Testing Library under Vitest's jsdom environment. Prefer accessible queries such as `getByRole`. The shared test setup loads jest-dom matchers and cleans up after each test.
+- At the end of every task, tell the user the next concrete step according to the assessment and the build plan below.
+
+## Build plan
+
+After scaffolding, build registration and login first, then token protection and admin access, event management and search, booking and seat accounting, and owner cancellation. Connect the corresponding React flows as their APIs become available. Finish with the submission checklist in the assessment brief. Start each behavior with its smallest observable test.
 
 ## Developing a behavior
 

@@ -11,8 +11,29 @@ A Luma-inspired event discovery and ticket booking project for the Incubyte TDD 
 | `docs/` | Original assessment, FAQ and [implementation requirements](docs/assessment.md) |
 | `prompts/` | [Complete AI session records](prompts/README.md) |
 
-This milestone establishes the repository structure and contributor guidance. Application setup commands, screenshots and a test report will be added when the applications and tests exist. Start with [AGENTS.md](AGENTS.md) for the development and commit workflow.
+## Local development
+
+Install Node.js 24 and npm. From the repository root, run `npm ci` to install both workspaces from the shared lockfile.
+
+1. Start a MongoDB service listening on `127.0.0.1:27017`, or use a reachable MongoDB deployment. Copy `backend/.env.example` to `backend/.env`. Set `MONGODB_URI` to the connection string including the database name and adjust `PORT` if needed.
+2. In one terminal, run `npm run dev -w backend`. The API connects to MongoDB before listening on port 3000 by default. Unregistered routes return 404.
+3. In another terminal, run `npm run dev -w frontend`. Open the local URL Vite prints (normally http://localhost:5173).
+
+Run `npm run build` from the root to compile the API and build the SPA. Run `npm start -w backend` to launch the compiled API. Vite writes the static frontend to `frontend/dist/`.
+
+## Tests
+
+Run `npm test` from the root for both Vitest suites. The smoke tests can run without a MongoDB service. To focus on one file, pass its workspace-relative path:
+
+```sh
+npm test -w backend -- test/app.test.ts
+npm test -w frontend -- src/App.test.tsx
+```
+
+The scaffold test run on 11 December 2026 passed both suites (one backend test and one frontend test). The backend smoke test sends an HTTP request through Supertest. The frontend test renders the application with React Testing Library and checks the visible heading. See [AGENTS.md](AGENTS.md) for the TDD workflow and build plan.
 
 ## My AI Usage
 
 OpenAI Codex read the assessment and FAQ, organized the repository, and drafted the requirements and contributor instructions. For this setup, AI helped translate the booking rules and submission requirements into a reference that future sessions can use. The original PDFs remain available to check that interpretation.
+
+Codex also configured the npm workspaces and testing tools, wrote the smoke tests first, and wired up the Express and React entry points. Keeping database startup separate from the Express app made the HTTP smoke test runnable without a database service.
