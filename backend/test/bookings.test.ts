@@ -131,3 +131,81 @@ it.each([
     expect(bookings).toContainEqual(expect.objectContaining({ user, tickets: 2, totalPrice: 25.50, status: 'confirmed' }))
   }
 })
+
+async function reserveForAlice() {
+  const event = await createEvent()
+  const booked = await alice.post(bookingUrl(event._id)).send({ tickets: 2 }).expect(201)
+  return { event, cancelUrl: `/api/bookings/${booked.body.id}/cancel` }
+}
+
+it('lets the owner cancel a confirmed booking and restores only its tickets', async () => {
+  const { event, cancelUrl } = await reserveForAlice()
+  await bob.post(bookingUrl(event._id)).send({ tickets: 1 }).expect(201)
+  const before = await ledger(event._id)
+  const result = await alice.post(cancelUrl)
+  expect(result.ok).toBe(true)
+  expect(await ledger(event._id)).toEqual({
+    seats: 3,
+    bookings: [{ ...before.bookings[0], status: 'cancelled' }, before.bookings[1]],
+  })
+})
+
+it('requires a session to cancel a booking', async () => {
+  const { event, cancelUrl } = await reserveForAlice()
+  const before = await ledger(event._id)
+  await request(app).post(cancelUrl).expect(401)
+  expect(await ledger(event._id)).toEqual(before)
+})
+
+it('rejects another attendee cancelling the owner’s booking even if both booked the event', async () => {
+  const { event, cancelUrl } = await reserveForAlice()
+  await bob.post(bookingUrl(event._id)).send({ tickets: 1 }).expect(201)
+  const before = await ledger(event._id)
+  const rejected = await bob.post(cancelUrl).send({ user: aliceEmail })
+  expect([403, 404]).toContain(rejected.status)
+  expect(rejected.body.error).toEqual(expect.any(String))
+  expect(await ledger(event._id)).toEqual(before)
+})
+
+it.each([0, -60_000])('rejects cancellation when the event starts %i ms from now', async offset => {
+  const { event, cancelUrl } = await reserveForAlice()
+  const now = new Date()
+  await Event.updateOne({ _id: event._id }, { $set: { startsAt: new Date(+now + offset) } })
+  const before = await ledger(event._id)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(now)
+    await alice.post(cancelUrl).expect(409)
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(await ledger(event._id)).toEqual(before)
+})
+
+it('rejects repeat cancellation without restoring tickets twice', async () => {
+  const { event, cancelUrl } = await reserveForAlice()
+  expect((await alice.post(cancelUrl)).ok).toBe(true)
+  const afterFirst = await ledger(event._id)
+  await alice.post(cancelUrl).expect(409)
+  expect(await ledger(event._id)).toEqual(afterFirst)
+})
+
+it('restores the booked quantity once when two cancellation requests overlap', async () => {
+  const { event, cancelUrl } = await reserveForAlice()
+  const results = await Promise.all([alice.post(cancelUrl), alice.post(cancelUrl)])
+  expect(results.filter(result => result.ok)).toHaveLength(1)
+  expect(results.map(result => result.status)).toContain(409)
+  const after = await ledger(event._id)
+  expect(after.seats).toBe(4)
+  expect(after.bookings).toHaveLength(1)
+  expect(after.bookings[0].status).toBe('cancelled')
+})
+
+it.each(['unknown', 'malformed'])('rejects cancellation with a %s booking ID', async kind => {
+  const { event } = await reserveForAlice()
+  const before = await ledger(event._id)
+  const id = kind === 'unknown' ? new Types.ObjectId().toHexString() : 'not-an-id'
+  const rejected = await alice.post(`/api/bookings/${id}/cancel`).expect(404)
+  expect(rejected.body.error).toMatch(/booking/i)
+  expect(await ledger(event._id)).toEqual(before)
+})
