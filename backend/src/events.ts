@@ -88,16 +88,20 @@ events.post('/:id/book', async (req, res) => {
 
   const eventId = res.locals.eventId
   const bookingId = new Types.ObjectId()
+  const confirmedBooking = {
+    _id: bookingId,
+    user: { $literal: res.locals.user.email },
+    tickets,
+    totalPrice: { $toDouble: { $multiply: [{ $toDecimal: '$ticketPrice' }, tickets] } },
+    bookedAt: '$$NOW',
+    status: 'confirmed',
+  }
   // Evaluate the start time, capacity and price on the same document version as the write.
   const result = await Event.updateOne(
     { _id: eventId, seatsAvailable: { $gte: tickets }, $expr: { $gt: ['$startsAt', '$$NOW'] } },
     [{ $set: {
       seatsAvailable: { $subtract: ['$seatsAvailable', tickets] },
-      bookings: { $concatArrays: [{ $ifNull: ['$bookings', []] }, [{
-        _id: bookingId, user: { $literal: res.locals.user.email }, tickets,
-        totalPrice: { $toDouble: { $multiply: [{ $toDecimal: '$ticketPrice' }, tickets] } },
-        bookedAt: '$$NOW', status: 'confirmed',
-      }]] },
+      bookings: { $concatArrays: [{ $ifNull: ['$bookings', []] }, [confirmedBooking]] },
     } }],
     { updatePipeline: true },
   )
