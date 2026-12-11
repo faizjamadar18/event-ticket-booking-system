@@ -10,7 +10,20 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  test:
+    name: Test
     runs-on: ubuntu-latest
     services:
       mongodb:
@@ -30,9 +43,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Type check both workspaces
-        run: npm run typecheck
-      - name: Run full test suite
-        run: npm test
-      - name: Build backend and frontend
-        run: npm run build
+      - run: npm test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
