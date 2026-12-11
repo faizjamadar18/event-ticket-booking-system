@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { Events } from './Events'
+import { MyBookings } from './MyBookings'
 
 function Brand() {
   return <Link to="/" className="brand" aria-label="Gather home"><span aria-hidden="true">✳</span> Gather</Link>
@@ -64,7 +65,7 @@ function AuthForm({ register }: { register: boolean }) {
   </>
 }
 
-function Dashboard() {
+function Dashboard({ bookings = false }: { bookings?: boolean }) {
   const navigate = useNavigate()
   const [viewer, setViewer] = useState<{ role?: string } | null>(null)
   const [error, setError] = useState('')
@@ -95,9 +96,13 @@ function Dashboard() {
     } catch { setError('Could not log out. Please try again.') }
   }
   return <>
-    <Header>{viewer && <button onClick={logout}>Log out</button>}</Header>
+    <Header>{viewer && <>
+      {bookings ? <Link to="/dashboard">Upcoming events</Link> : <Link to="/my-bookings">My Bookings</Link>}
+      <button onClick={logout}>Log out</button>
+    </>}</Header>
     <main>
-      {viewer ? <Events admin={viewer.role === 'admin'} /> : !error && <p role="status">Checking your session…</p>}
+      {viewer && (bookings ? <MyBookings /> : <Events admin={viewer.role === 'admin'} />)}
+      {!viewer && !error && <p role="status">Checking your session…</p>}
       {error && <p role="alert">{error}</p>}
     </main>
   </>
@@ -109,6 +114,7 @@ export function App() {
     <Route path="/login" element={<AuthForm key="login" register={false} />} />
     <Route path="/register" element={<AuthForm key="register" register />} />
     <Route path="/dashboard" element={<Dashboard />} />
+    <Route path="/my-bookings" element={<Dashboard bookings />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></BrowserRouter>
 }
