@@ -1,4 +1,5 @@
 import { useTestDatabase } from './database.js'
+import { User } from '../src/models/user.js'
 import request from 'supertest'
 import { it } from 'vitest'
 import { app } from '../src/app.js'
@@ -28,7 +29,7 @@ it('authenticates a new account immediately and ends the session on logout', asy
   const browser = request.agent(app)
   await browser.post('/api/auth/register')
     .send({ email: 'new@example.com', password: 'my-password' }).expect(201)
-  await browser.get('/api/auth/me').expect(200, { email: 'new@example.com' })
+  await browser.get('/api/auth/me').expect(200, { email: 'new@example.com', role: 'user' })
   await browser.post('/api/auth/logout').expect(204)
   await browser.get('/api/auth/me').expect(401)
 })
@@ -40,7 +41,20 @@ it('logs in an existing account with its original password after a duplicate att
     .send({ ...credentials, password: 'different' }).expect(409)
   const browser = request.agent(app)
   await browser.post('/api/auth/login').send({ ...credentials, email: ' Existing@example.com ' }).expect(200)
-  await browser.get('/api/auth/me').expect(200, { email: credentials.email })
+  await browser.get('/api/auth/me').expect(200, { email: credentials.email, role: 'user' })
+})
+
+it('uses the role assigned by the database for the active session', async () => {
+  const browser = request.agent(app)
+  const email = 'organizer@example.com'
+  await browser.post('/api/auth/register')
+    .send({ email, password: 'test-password', role: 'admin' }).expect(201)
+  await browser.get('/api/auth/me').expect(200, { email, role: 'user' })
+
+  await User.updateOne({ _id: email }, { $set: { role: 'admin' } })
+  await browser.get('/api/auth/me').expect(200, { email, role: 'admin' })
+  await User.updateOne({ _id: email }, { $unset: { role: '' } })
+  await browser.get('/api/auth/me').expect(200, { email, role: 'user' })
 })
 
 it('rejects incorrect credentials and requests without a valid session', async () => {
