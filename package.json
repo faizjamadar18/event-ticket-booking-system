@@ -9,6 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
     "build": "npm run build --workspaces"
   }
