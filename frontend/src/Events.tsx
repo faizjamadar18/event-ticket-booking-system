@@ -47,6 +47,61 @@ function localDateTime(value: string) {
   return new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 23)
 }
 
+function TicketForm({ event, refresh }: { event: EventData; refresh: () => void }) {
+  const navigate = useNavigate()
+  const [quantity, setQuantity] = useState('1')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const startsAt = Date.parse(event.startsAt)
+  const [started, setStarted] = useState(() => Date.now() >= startsAt)
+
+  useEffect(() => {
+    let timer: number
+    function checkStart() {
+      const remaining = startsAt - Date.now()
+      setStarted(remaining <= 0)
+      // Browser timers accept delays up to a signed 32-bit integer.
+      if (remaining > 0) timer = window.setTimeout(checkStart, Math.min(remaining, 2_147_483_647))
+    }
+    checkStart()
+    return () => window.clearTimeout(timer)
+  }, [startsAt])
+
+  const tickets = Number(quantity)
+  const unavailable = started || event.seatsAvailable === 0
+  const valid = Number.isSafeInteger(tickets) && tickets >= 1 && tickets <= event.seatsAvailable
+  async function book(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (busy || !valid || Date.now() >= startsAt) return
+    setBusy(true)
+    setError('')
+    setConfirmation('')
+    try {
+      const response = await fetch(`/api/events/${event.id}/book`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickets }),
+      })
+      if (response.status === 401) { navigate('/login', { replace: true }); return }
+      if (response.status === 409) refresh()
+      await readResponse(response)
+      setConfirmation(`Booked ${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}.`)
+      setQuantity('1')
+      refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to book tickets')
+    } finally { setBusy(false) }
+  }
+
+  return <form className="controls ticket-form" onSubmit={book}>
+    <label>Tickets<input type="number" min="1" max={event.seatsAvailable} step="1" required
+      value={quantity} disabled={unavailable || busy} onChange={e => setQuantity(e.target.value)} /></label>
+    <button className="pill" disabled={!valid || unavailable || busy}>{busy ? 'Booking…' : 'Book'}</button>
+    {started ? <span>Event started</span> : event.seatsAvailable === 0 && <span>Sold out</span>}
+    {error && <p role="alert">{error}</p>}
+    {confirmation && <p role="status">{confirmation}</p>}
+  </form>
+}
+
 function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => void; saved: () => void }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
@@ -106,12 +161,12 @@ export function Events({ admin }: { admin: boolean }) {
   const [action, setAction] = useState<Action | null>(null)
   const [query, setQuery] = useState('')
   const [revision, setRevision] = useState(0)
-  const [rows, setRows] = useState<EventData[] | null>(null)
+  const [listing, setListing] = useState<{ url: string; rows: EventData[] } | null>(null)
   const [error, setError] = useState('')
   const url = manage ? '/api/events?scope=all' : query ? '/api/events/search?' + query : '/api/events'
+  const rows = listing?.url === url ? listing.rows : null
   useEffect(() => {
     let active = true
-    setRows(null)
     setError('')
     async function load() {
       try {
@@ -120,7 +175,7 @@ export function Events({ admin }: { admin: boolean }) {
         if (response.status === 401) { navigate('/login', { replace: true }); return }
         await readResponse(response)
         const data: EventData[] = await response.json()
-        if (active) setRows(data)
+        if (active) setListing({ url, rows: data })
       } catch (err) { if (active) setError(err instanceof Error ? err.message : 'Unable to load events') }
     }
     void load()
@@ -144,6 +199,7 @@ export function Events({ admin }: { admin: boolean }) {
         <div><span className="category">{event.category}</span><h2>{event.name}</h2><p>{event.venue}</p>
           {manage && <small>Event code {event.eventCode}</small>}</div>
         <div className="event-meta"><span>Ticket price {event.ticketPrice}</span><span>{event.seatsAvailable} seats available</span></div>
+        {!manage && <TicketForm event={event} refresh={() => setRevision(r => r + 1)} />}
         {manage && !action && <div className="controls"><button onClick={() => setAction({kind:'edit',event})}>Edit</button>
           <button onClick={() => setAction({kind:'seats',event})}>Add seats</button><button onClick={() => setAction({kind:'delete',event})}>Delete</button></div>}
       </article>)}</div>}
