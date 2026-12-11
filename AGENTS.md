@@ -4,7 +4,7 @@ Use one TDD cycle per application-code implementation request. Non-production ch
 
 1. **Red.** Before writing implementation code, write all tests needed for the request in the relevant test files. Cover the expected outcomes, boundaries and rejection cases that apply. Run them together with Vitest, confirm failures identify the missing behavior, and present the whole set for one red-phase approval.
 2. **Green.** Implement the requested behavior until the full set passes, then run `npm test` from the repository root.
-3. **Refactor.** When cleanup improves the code, preserve behavior and run the full suite again.
+3. **Refactor.** After the green commit, propose a refactor only when it offers a clear improvement. Explain what would change and why it is worthwhile. If the code is already clean, say so and move on. When refactoring, preserve behavior and rerun the full test suite.
 
 After each application-code phase with changes, share the result and proposed commit message. If revisions are requested, make them and present the updated message for approval. For all changes, wait for approval before committing and pushing.
 
