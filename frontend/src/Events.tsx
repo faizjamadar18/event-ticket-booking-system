@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useEventStarted } from './useEventStarted'
 
 type EventData = {
   id: string; eventCode: string; name: string; category: string; venue: string
@@ -57,19 +58,7 @@ function TicketForm({ event, listingRevision, refresh }: {
   const [confirmation, setConfirmation] = useState('')
   const [requiredRevision, setRequiredRevision] = useState(0)
   const startsAt = Date.parse(event.startsAt)
-  const [started, setStarted] = useState(() => Date.now() >= startsAt)
-
-  useEffect(() => {
-    let timer: number
-    function checkStart() {
-      const remaining = startsAt - Date.now()
-      setStarted(remaining <= 0)
-      // Browser timers accept delays up to a signed 32-bit integer.
-      if (remaining > 0) timer = window.setTimeout(checkStart, Math.min(remaining, 2_147_483_647))
-    }
-    checkStart()
-    return () => window.clearTimeout(timer)
-  }, [startsAt])
+  const started = useEventStarted(startsAt)
 
   const tickets = Number(quantity)
   const unavailable = started || event.seatsAvailable === 0 || listingRevision < requiredRevision

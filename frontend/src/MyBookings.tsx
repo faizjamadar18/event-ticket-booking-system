@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useEventStarted } from './useEventStarted'
 
 type Booking = {
   id: string
@@ -11,6 +12,46 @@ type Booking = {
 }
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
+function CancelBooking({ booking, onCancelled }: { booking: Booking; onCancelled: () => void }) {
+  const navigate = useNavigate()
+  const startsAt = Date.parse(booking.event.startsAt)
+  const started = useEventStarted(startsAt)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const request = useRef<AbortController | null>(null)
+  useEffect(() => () => request.current?.abort(), [])
+
+  async function cancel() {
+    if (request.current || Date.now() >= startsAt) return
+    const controller = new AbortController()
+    request.current = controller
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(`/api/bookings/${booking.id}/cancel`, { method: 'POST', signal: controller.signal })
+      if (controller.signal.aborted) return
+      if (response.status === 401) {
+        navigate('/login', { replace: true })
+      } else if (response.ok) {
+        onCancelled()
+      } else {
+        const details = await response.json().catch(() => ({}))
+        if (!controller.signal.aborted) setError(details.error || 'Unable to cancel your booking.')
+      }
+    } catch {
+      if (!controller.signal.aborted) setError('Unable to reach the server. Refresh to check your booking.')
+    } finally {
+      request.current = null
+      if (!controller.signal.aborted) setBusy(false)
+    }
+  }
+
+  return <>
+    {!started && <button type="button" disabled={busy} onClick={cancel}>{busy ? 'Cancelling…' : 'Cancel'}</button>}
+    {error && <p role="alert">{error}</p>}
+  </>
+}
 
 export function MyBookings() {
   const navigate = useNavigate()
@@ -54,6 +95,9 @@ export function MyBookings() {
           <span className="category capitalize">{booking.status}</span>
           <span>{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'}</span>
           <span>Total price {booking.totalPrice}</span>
+          {booking.status === 'confirmed' && <CancelBooking booking={booking} onCancelled={() => {
+            setBookings(rows => rows?.map(row => row.id === booking.id ? { ...row, status: 'cancelled' } : row) ?? null)
+          }} />}
         </div>
       </article>
     )}</div>
