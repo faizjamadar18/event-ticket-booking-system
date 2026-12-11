@@ -1,6 +1,7 @@
 import { Router, type Request, type ErrorRequestHandler } from 'express'
 import { Types, type QueryFilter } from 'mongoose'
-import { requireSession } from './auth.js'
+import { requireSession, requireAdmin } from './auth.js'
+import { isDuplicateKey } from './database.js'
 import { Event, type EventFields } from './models/event.js'
 
 function publicEvent({ _id, ...fields }: EventFields & { _id: Types.ObjectId }) {
@@ -26,6 +27,21 @@ function dateValue(value: unknown, field: string, dayEnd = false) {
   return time
 }
 
+function fields(body: Partial<EventFields> = {}): EventFields {
+  const { ticketPrice, seatsAvailable } = body
+  if (typeof ticketPrice !== 'number' || !Number.isFinite(ticketPrice) || ticketPrice < 0) {
+    throw new InvalidInput('Ticket price must be a nonnegative number')
+  }
+  if (typeof seatsAvailable !== 'number' || !Number.isSafeInteger(seatsAvailable) || seatsAvailable < 0) {
+    throw new InvalidInput('Available seats must be a nonnegative whole number')
+  }
+  return {
+    eventCode: requiredText(body.eventCode, 'event code').toUpperCase(),
+    name: requiredText(body.name, 'name'), venue: requiredText(body.venue, 'venue'),
+    category: requiredText(body.category, 'category'), startsAt: dateValue(body.startsAt, 'start time'),
+    ticketPrice, seatsAvailable,
+  }
+}
 function price(value: unknown) {
   const amount = Number(requiredText(value, 'price'))
   if (!Number.isFinite(amount) || amount < 0) throw new InvalidInput('Invalid price range')
@@ -57,12 +73,54 @@ function upcoming(query: Request['query']): QueryFilter<EventFields> {
 export const events = Router()
 events.use(requireSession)
 events.get(['/', '/search'], async (req, res) => {
-  const rows = await Event.find(upcoming(req.query)).sort({ startsAt: 1, _id: 1 }).lean()
+  const all = req.path === '/' && req.query.scope === 'all'
+  if (all && res.locals.user.role !== 'admin') {
+    res.status(403).json({ error: 'Admin access is required' })
+    return
+  }
+  const rows = await Event.find(all ? {} : upcoming(req.query)).sort({ startsAt: 1, _id: 1 }).lean()
   res.json(rows.map(publicEvent))
 })
 
+events.use(requireAdmin)
+events.post('/', async (req, res) => {
+  const data = fields(req.body ?? {})
+  const event = await Event.create(data)
+  res.status(201).json(publicEvent(event.toObject()))
+})
+events.param('id', (_req, res, next, id: string) => {
+  if (!Types.ObjectId.isValid(id)) { res.status(404).json({ error: 'Event not found' }); return }
+  res.locals.eventId = new Types.ObjectId(id)
+  next()
+})
+events.put('/:id', async (req, res) => {
+  const updated = await Event.findOneAndUpdate({ _id: res.locals.eventId }, { $set: fields(req.body ?? {}) }, { returnDocument: 'after', runValidators: true }).lean()
+  if (!updated) { res.status(404).json({ error: 'Event not found' }); return }
+  res.json(publicEvent(updated))
+})
+events.post('/:id/add-seats', async (req, res) => {
+  const seats = req.body?.seats
+  if (!Number.isSafeInteger(seats) || seats < 1) throw new InvalidInput('Seats must be a positive whole number')
+  const id = res.locals.eventId
+  const updated = await Event.findOneAndUpdate(
+    { _id: id, seatsAvailable: { $lte: Number.MAX_SAFE_INTEGER - seats } },
+    { $inc: { seatsAvailable: seats } }, { returnDocument: 'after' },
+  ).lean()
+  if (!updated) {
+    if (await Event.findOne({ _id: id })) throw new InvalidInput('Seat total is too large')
+    res.status(404).json({ error: 'Event not found' })
+    return
+  }
+  res.json(publicEvent(updated))
+})
+events.delete('/:id', async (req, res) => {
+  const result = await Event.deleteOne({ _id: res.locals.eventId })
+  if (!result.deletedCount) { res.status(404).json({ error: 'Event not found' }); return }
+  res.status(204).end()
+})
 const eventErrors: ErrorRequestHandler = (err, _req, res, next) => {
   if (err instanceof InvalidInput) res.status(400).json({ error: err.message })
+  else if (isDuplicateKey(err)) res.status(409).json({ error: 'Event code is already in use' })
   else next(err)
 }
 events.use(eventErrors)

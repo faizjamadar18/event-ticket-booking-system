@@ -45,7 +45,7 @@ auth.post('/register', async (req, res) => {
   const session = newSession()
   try {
     await User.create({
-      _id: input.email, passwordHash: `scrypt:${salt}:${key.toString('hex')}`, ...session.record,
+      _id: input.email, role: 'user', passwordHash: `scrypt:${salt}:${key.toString('hex')}`, ...session.record,
     })
   } catch (error) {
     if (!isDuplicateKey(error)) throw error
@@ -74,12 +74,20 @@ auth.post('/login', async (req, res) => {
 export async function requireSession(req: Request, res: Response, next: NextFunction) {
   res.set('Cache-Control', 'no-store')
   const filter = sessionFilter(req)
-  const account = filter && await User.findOne(filter, { _id: 1 })
+  const account = filter && await User.findOne(filter, { _id: 1, role: 1 })
   if (!account) {
     res.status(401).json({ error: 'Please log in' })
     return
   }
-  res.locals.user = { email: account._id }
+  res.locals.user = { email: account._id, role: account.role === 'admin' ? 'admin' : 'user' }
+  next()
+}
+
+export function requireAdmin(_req: Request, res: Response, next: NextFunction) {
+  if (res.locals.user?.role !== 'admin') {
+    res.status(403).json({ error: 'Admin access is required' })
+    return
+  }
   next()
 }
 
