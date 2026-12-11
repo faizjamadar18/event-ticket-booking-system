@@ -49,19 +49,3 @@ npm test -w frontend -- src/App.test.tsx
 The event-management test run passed all 11 backend and 8 frontend tests. A separate Chrome check used two sessions against an isolated local database. An admin created, edited, increased availability for and deleted an event. An attendee on a mobile-sized screen browsed the same event, applied and cleared a filter, and saw the empty list after deletion. See [AGENTS.md](AGENTS.md) for the TDD workflow and build plan.
 
 ## My AI Usage
-
-Codex migrated account and event persistence to Mongoose. The schemas in `backend/src/models/` use the existing collections and IDs. The API waits for the unique event-code index before listening. Two model tests cover schema validation alongside the existing HTTP tests.
-
-Codex split the role checks, event API and React dashboard into delegated tasks. The main session picked up the partial tests and implementation when the delegated sessions stopped, completed the flow, and checked the integrated results against the assessment.
-
-Codex implemented and tested the authentication API, React pages and Vite proxy. The frontend tests used simulated API responses for redirects and errors. A browser check then exercised the same flow against Express and MongoDB with real session cookies. The complete flow is awaiting candidate review.
-
-Codex standardized historical commit attribution while preserving each project snapshot and its TDD order. For future contributions, enable the shared message check with `git config --local core.hooksPath .githooks` and follow the commit examples in AGENTS.md.
-
-Codex organized the repository and drafted the contributor instructions. Codex condensed the [assessment brief](docs/assessment.md) into a reference for implementing and testing features.
-
-Codex also configured the npm workspaces and testing tools, wrote the smoke tests first, and wired up the Express and React entry points. Keeping database startup separate from the Express app made the HTTP smoke test runnable without a database service.
-
-Codex updated the development instructions for Atlas, configured isolated test databases, and wrote the first registration test. Running it with an unusable application URI confirmed the test reached its HTTP assertion independently of Atlas.
-
-Codex implemented the first successful registration case. The endpoint stores a salted scrypt password hash and uses the normalized email as the MongoDB document ID. The integration test exercised the change on its isolated database.
