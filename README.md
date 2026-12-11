@@ -29,6 +29,8 @@ Vite proxies `/api` to port 3000. Set `API_PROXY_TARGET` in the frontend process
 
 ## Try event management and discovery
 
+To populate the configured database for a booking walkthrough, set `SEED_ADMIN_PASSWORD` in the git-ignored `backend/.env.seed`. The default login email is `organizer@example.test`; override it with `SEED_ADMIN_EMAIL` if needed. Run `npm run seed -w backend` from the repository root. Sign in using those credentials. The seed adds six events for next month, including a free run, a two-seat workshop, and a sold-out theatre performance. Rerunning it preserves existing accounts, event edits, bookings and seat counts.
+
 Sign in and open the dashboard to browse upcoming events in start-time order. Combine name, venue or category with a date or ticket-price range. Date filters include both selected days in the browser's local time zone.
 
 Registration creates an attendee. To grant admin access to an intended organizer, register the account first. In Atlas Data Explorer, find that account in the application's `users` collection by its normalized email in `_id`, set the string field `role` to `admin`, and refresh the dashboard. Only a trusted database operator should make this change.
