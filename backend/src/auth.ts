@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { Router, type CookieOptions, type Request, type Response } from 'express'
+import { Router, type CookieOptions, type NextFunction, type Request, type Response } from 'express'
 import { isDuplicateKey } from './database.js'
 import { User, emailPattern } from './models/user.js'
 
@@ -71,14 +71,20 @@ auth.post('/login', async (req, res) => {
   res.cookie('session', session.token, { ...cookie, maxAge: lifetime }).status(200).end()
 })
 
-auth.get('/me', async (req, res) => {
+export async function requireSession(req: Request, res: Response, next: NextFunction) {
+  res.set('Cache-Control', 'no-store')
   const filter = sessionFilter(req)
   const account = filter && await User.findOne(filter, { _id: 1 })
   if (!account) {
     res.status(401).json({ error: 'Please log in' })
     return
   }
-  res.json({ email: account._id })
+  res.locals.user = { email: account._id }
+  next()
+}
+
+auth.get('/me', requireSession, (_req, res) => {
+  res.json(res.locals.user)
 })
 
 auth.post('/logout', async (req, res) => {
