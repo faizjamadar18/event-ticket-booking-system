@@ -30,31 +30,17 @@ bookings.get('/me', async (_req, res) => {
   res.json(history)
 })
 
-bookings.post('/:id/cancel', async (req, res) => {
-  const { id } = req.params
-  if (!Types.ObjectId.isValid(id)) {
-    res.status(404).json({ error: 'Booking not found' })
-    return
-  }
-
-  const ownedBooking = { _id: new Types.ObjectId(id), user: res.locals.user.email }
+async function cancelBookingTickets(id: Types.ObjectId, owner: string, requestedTickets: unknown) {
+  const ownedBooking = { _id: id, user: owner }
   const match = { $elemMatch: ownedBooking }
-  // Only a bodyless request uses the original cancel-all behavior.
-  const cancelAll = !req.get('transfer-encoding') && Number(req.get('content-length') ?? 0) === 0
   let previousRemaining: number | undefined
   while (true) {
     const event = await Event.findOne({ bookings: match }, { bookings: match }).lean()
     const booking = event?.bookings?.[0]
-    if (!booking) {
-      res.status(404).json({ error: 'Booking not found' })
-      return
-    }
+    if (!booking) return 'not-found'
     const remaining = booking.remainingTickets ?? booking.tickets
-    const quantity = cancelAll ? remaining : req.body?.tickets
-    if (!Number.isSafeInteger(quantity) || quantity < 1) {
-      res.status(400).json({ error: 'Tickets must be a positive whole number' })
-      return
-    }
+    const quantity = requestedTickets === undefined ? remaining : requestedTickets
+    if (typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity < 1) return 'invalid-quantity'
     if (booking.status !== 'confirmed' || remaining === previousRemaining || quantity > remaining) break
 
     const after = remaining - quantity
@@ -70,12 +56,33 @@ bookings.post('/:id/cancel', async (req, res) => {
       $set: after > 0 ? { 'bookings.$.remainingTickets': after } : { 'bookings.$.status': 'cancelled' },
       ...(after === 0 && { $unset: { 'bookings.$.remainingTickets': 1 } }),
     })
-    if (result.modifiedCount) {
-      res.status(204).end()
-      return
-    }
+    if (result.modifiedCount) return 'cancelled'
     // Retry only if another cancellation reduced this booking's active count.
     previousRemaining = remaining
   }
-  res.status(409).json({ error: 'This booking can no longer be cancelled for the requested quantity' })
+  return 'conflict'
+}
+
+bookings.post('/:id/cancel', async (req, res) => {
+  const { id } = req.params
+  // Only a bodyless request uses the original cancel-all behavior.
+  const cancelAll = !req.get('transfer-encoding') && Number(req.get('content-length') ?? 0) === 0
+  const requestedTickets = cancelAll ? undefined : (req.body?.tickets ?? null)
+  const outcome = Types.ObjectId.isValid(id)
+    ? await cancelBookingTickets(new Types.ObjectId(id), res.locals.user.email, requestedTickets)
+    : 'not-found'
+
+  switch (outcome) {
+    case 'cancelled':
+      res.status(204).end()
+      return
+    case 'not-found':
+      res.status(404).json({ error: 'Booking not found' })
+      return
+    case 'invalid-quantity':
+      res.status(400).json({ error: 'Tickets must be a positive whole number' })
+      return
+    case 'conflict':
+      res.status(409).json({ error: 'This booking can no longer be cancelled for the requested quantity' })
+  }
 })
