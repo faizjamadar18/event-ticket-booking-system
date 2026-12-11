@@ -3,6 +3,7 @@ import { Schema, model, type InferSchemaType } from 'mongoose'
 const bookingSchema = new Schema({
   user: { type: String, required: true },
   tickets: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
+  remainingTickets: { type: Number, min: 0, validate: Number.isSafeInteger },
   totalPrice: { type: Number, required: true, min: 0 },
   bookedAt: { type: Date, required: true },
   status: { type: String, enum: ['confirmed', 'cancelled'], required: true },

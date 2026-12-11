@@ -31,8 +31,8 @@ Throughout development, write meaningful tests first, make them pass, and refact
 ## 5. Cancel a booking
 
 - [x] Implement `POST /api/bookings/:id/cancel`. Only the owner can cancel a confirmed booking before the event starts.
-- [x] Mark the booking cancelled, restore its tickets exactly once, and reject repeat cancellations.
-- [x] Show **Cancel** only on eligible bookings and reflect the updated status and availability in the UI.
+- [x] Restore the selected number of seats and keep the remaining tickets confirmed under the same booking ID. Mark the booking cancelled when its final active ticket is cancelled.
+- [x] Let the owner choose how many tickets to cancel on eligible bookings and show the updated active count, status and availability.
 
 ## 6. Verify and submit
 

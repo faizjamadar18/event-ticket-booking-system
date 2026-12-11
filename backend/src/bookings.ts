@@ -18,6 +18,10 @@ bookings.get('/me', async (_req, res) => {
       id: '$bookings._id',
       event: { id: '$_id', name: '$name', startsAt: '$startsAt' },
       tickets: '$bookings.tickets',
+      remainingTickets: { $cond: [
+        { $eq: ['$bookings.status', 'cancelled'] }, 0,
+        { $ifNull: ['$bookings.remainingTickets', '$bookings.tickets'] },
+      ] },
       totalPrice: '$bookings.totalPrice',
       bookedAt: '$bookings.bookedAt',
       status: '$bookings.status',
@@ -35,27 +39,43 @@ bookings.post('/:id/cancel', async (req, res) => {
 
   const ownedBooking = { _id: new Types.ObjectId(id), user: res.locals.user.email }
   const match = { $elemMatch: ownedBooking }
-  const event = await Event.findOne({ bookings: match }, { bookings: match }).lean()
-  const booking = event?.bookings?.[0]
-  if (!booking) {
-    res.status(404).json({ error: 'Booking not found' })
-    return
-  }
+  // Only a bodyless request uses the original cancel-all behavior.
+  const cancelAll = !req.get('transfer-encoding') && Number(req.get('content-length') ?? 0) === 0
+  let previousRemaining: number | undefined
+  while (true) {
+    const event = await Event.findOne({ bookings: match }, { bookings: match }).lean()
+    const booking = event?.bookings?.[0]
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found' })
+      return
+    }
+    const remaining = booking.remainingTickets ?? booking.tickets
+    const quantity = cancelAll ? remaining : req.body?.tickets
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      res.status(400).json({ error: 'Tickets must be a positive whole number' })
+      return
+    }
+    if (booking.status !== 'confirmed' || remaining === previousRemaining || quantity > remaining) break
 
-  // Recheck eligibility in the same write that restores the stored ticket count.
-  const { tickets } = booking
-  const result = await Event.updateOne({
-    _id: event._id,
-    bookings: { $elemMatch: { ...ownedBooking, status: 'confirmed', tickets } },
-    $expr: { $gt: ['$startsAt', '$$NOW'] },
-    seatsAvailable: { $lte: Number.MAX_SAFE_INTEGER - tickets },
-  }, {
-    $set: { 'bookings.$.status': 'cancelled' },
-    $inc: { seatsAvailable: tickets },
-  })
-  if (!result.modifiedCount) {
-    res.status(409).json({ error: 'This booking can no longer be cancelled' })
-    return
+    const after = remaining - quantity
+    const result = await Event.updateOne({
+      _id: event._id,
+      bookings: { $elemMatch: {
+        ...ownedBooking, status: 'confirmed', remainingTickets: booking.remainingTickets ?? null,
+      } },
+      $expr: { $gt: ['$startsAt', '$$NOW'] },
+      seatsAvailable: { $lte: Number.MAX_SAFE_INTEGER - quantity },
+    }, {
+      $inc: { seatsAvailable: quantity },
+      $set: after > 0 ? { 'bookings.$.remainingTickets': after } : { 'bookings.$.status': 'cancelled' },
+      ...(after === 0 && { $unset: { 'bookings.$.remainingTickets': 1 } }),
+    })
+    if (result.modifiedCount) {
+      res.status(204).end()
+      return
+    }
+    // Retry only if another cancellation reduced this booking's active count.
+    previousRemaining = remaining
   }
-  res.status(204).end()
+  res.status(409).json({ error: 'This booking can no longer be cancelled for the requested quantity' })
 })
