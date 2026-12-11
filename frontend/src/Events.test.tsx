@@ -44,3 +44,20 @@ it('applies attendee filters and clears them to restore discovery', async () => 
   fireEvent.click(screen.getByRole('button', {name:'Clear filters'}))
   expect(await screen.findByRole('article')).toBeVisible()
 })
+
+it('offers management only after verifying the admin role and confirms deletion', async () => {
+  let deleted = false
+  visitDashboard('admin', (url, init) => {
+    if (init?.method === 'DELETE') {
+      expect(url).toBe('/api/events/event-1')
+      deleted = true
+      return new Response(null, {status:204})
+    }
+    return Response.json(deleted ? [] : [workshop])
+  })
+  fireEvent.click(await screen.findByRole('button', {name:'Manage events'}))
+  fireEvent.click(await screen.findByRole('button', {name:'Delete'}))
+  expect(deleted).toBe(false)
+  fireEvent.click(screen.getByRole('button', {name:'Confirm delete'}))
+  expect(await screen.findByText('No events to manage yet.')).toBeVisible()
+})
