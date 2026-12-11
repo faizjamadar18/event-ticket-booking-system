@@ -21,12 +21,13 @@ it.each(['login', 'register'])('redirects a successful %s to the verified dashbo
   const api = vi.fn()
     .mockResolvedValueOnce(new Response(null, { status: route === 'register' ? 201 : 200 }))
     .mockResolvedValueOnce(Response.json({ email: 'guest@example.com' }))
+    .mockResolvedValueOnce(Response.json([]))
   vi.stubGlobal('fetch', api)
   render(<App />)
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'guest@example.com' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-password' } })
   fireEvent.click(screen.getByRole('button', { name: route === 'register' ? 'Create account' : 'Log in' }))
-  expect(await screen.findByRole('heading', { name: 'Welcome to your dashboard' })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeVisible()
   expect(window.location.pathname).toBe('/dashboard')
   expect(api).toHaveBeenCalledWith('/api/auth/' + route, expect.objectContaining({
     method: 'POST', body: JSON.stringify({ email: 'guest@example.com', password: 'test-password' }),
