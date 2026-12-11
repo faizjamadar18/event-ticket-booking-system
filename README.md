@@ -6,7 +6,7 @@ A Luma-inspired event discovery and ticket booking project for the Incubyte TDD 
 
 | Directory | Purpose |
 | --- | --- |
-| `backend/` | Node.js and TypeScript REST API with Express and MongoDB Atlas |
+| `backend/` | Node.js and TypeScript REST API with Express, Mongoose and MongoDB Atlas |
 | `frontend/` | React single-page app with HTML5, CSS3 and Tailwind |
 | `docs/` | Original assessment, FAQ and [implementation requirements](docs/assessment.md) |
 | `prompts/` | [Complete AI session records](prompts/README.md) |
@@ -39,6 +39,8 @@ npm test -w frontend -- src/App.test.tsx
 The authentication test run passed all 7 backend and 5 frontend tests. A separate Chrome check against an isolated local database exercised registration, dashboard refresh, logout, direct navigation while signed out, and login. See [AGENTS.md](AGENTS.md) for the TDD workflow and build plan.
 
 ## My AI Usage
+
+Codex migrated account and event persistence to Mongoose. The schemas in `backend/src/models/` use the existing collections and IDs. The API waits for the unique event-code index before listening. Two model tests cover schema validation alongside the existing HTTP tests.
 
 Codex implemented and tested the authentication API, React pages and Vite proxy. The frontend tests used simulated API responses for redirects and errors. A browser check then exercised the same flow against Express and MongoDB with real session cookies. The complete flow is awaiting candidate review.
 

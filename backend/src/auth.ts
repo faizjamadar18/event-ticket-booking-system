@@ -1,10 +1,9 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { Router, type CookieOptions, type Request, type Response } from 'express'
-import { MongoServerError, type Db } from 'mongodb'
+import { isDuplicateKey } from './database.js'
+import { User, emailPattern } from './models/user.js'
 
-type Account = { _id: string; passwordHash: string; sessionHash?: string; expiresAt?: Date }
-const users = (req: Request) => (req.app.locals.db as Db).collection<Account>('users')
 const deriveKey = promisify<string, string, number, Buffer>(scrypt)
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const cookie: CookieOptions = {
@@ -37,7 +36,7 @@ auth.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
 auth.post('/register', async (req, res) => {
   const input = credentials(req, res)
   if (!input) return
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
+  if (!emailPattern.test(input.email)) {
     res.status(400).json({ error: 'Enter a valid email address' })
     return
   }
@@ -45,11 +44,11 @@ auth.post('/register', async (req, res) => {
   const key = await deriveKey(input.password, salt, 64)
   const session = newSession()
   try {
-    await users(req).insertOne({
+    await User.create({
       _id: input.email, passwordHash: `scrypt:${salt}:${key.toString('hex')}`, ...session.record,
     })
   } catch (error) {
-    if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+    if (!isDuplicateKey(error)) throw error
     res.status(409).json({ error: 'An account with this email already exists' })
     return
   }
@@ -59,7 +58,7 @@ auth.post('/register', async (req, res) => {
 auth.post('/login', async (req, res) => {
   const input = credentials(req, res)
   if (!input) return
-  const account = await users(req).findOne({ _id: input.email })
+  const account = await User.findOne({ _id: input.email })
   const [, salt, hash] = account?.passwordHash.split(':') ?? []
   const key = await deriveKey(input.password, salt ?? 'missing-account', 64)
   const expected = Buffer.from(hash ?? '', 'hex')
@@ -68,13 +67,13 @@ auth.post('/login', async (req, res) => {
     return
   }
   const session = newSession()
-  await users(req).updateOne({ _id: account._id }, { $set: session.record })
+  await User.updateOne({ _id: account._id }, { $set: session.record })
   res.cookie('session', session.token, { ...cookie, maxAge: lifetime }).status(200).end()
 })
 
 auth.get('/me', async (req, res) => {
   const filter = sessionFilter(req)
-  const account = filter && await users(req).findOne(filter, { projection: { _id: 1 } })
+  const account = filter && await User.findOne(filter, { _id: 1 })
   if (!account) {
     res.status(401).json({ error: 'Please log in' })
     return
@@ -84,6 +83,6 @@ auth.get('/me', async (req, res) => {
 
 auth.post('/logout', async (req, res) => {
   const filter = sessionFilter(req)
-  if (filter) await users(req).updateOne(filter, { $unset: { sessionHash: '', expiresAt: '' } })
+  if (filter) await User.updateOne(filter, { $unset: { sessionHash: '', expiresAt: '' } })
   res.clearCookie('session', cookie).status(204).end()
 })
