@@ -209,3 +209,56 @@ it.each(['unknown', 'malformed'])('rejects cancellation with a %s booking ID', a
   expect(rejected.body.error).toMatch(/booking/i)
   expect(await ledger(event._id)).toEqual(before)
 })
+
+async function historyForEvent(eventId: string) {
+  const history = await alice.get('/api/bookings/me').expect(200)
+  return history.body.filter((row: { event: { id: string } }) => row.event.id === eventId)
+}
+
+it('keeps uncancelled tickets on the original booking until the last ticket is cancelled', async () => {
+  const event = await createEvent()
+  const booked = await alice.post(bookingUrl(event._id)).send({ tickets: 4 }).expect(201)
+  const url = `/api/bookings/${booked.body.id}/cancel`
+  const [original] = await historyForEvent(event.id)
+
+  expect((await alice.post(url).send({ tickets: 1 })).ok).toBe(true)
+  expect((await ledger(event._id)).seats).toBe(1)
+  expect(await historyForEvent(event.id)).toEqual([{
+    ...original, id: booked.body.id, tickets: 4, totalPrice: 51, remainingTickets: 3, status: 'confirmed',
+  }])
+
+  const partiallyCancelled = await ledger(event._id)
+  await alice.post(url).send({ tickets: 4 }).expect(409)
+  expect(await ledger(event._id)).toEqual(partiallyCancelled)
+  expect((await alice.post(url).send({ tickets: 3 })).ok).toBe(true)
+  expect((await ledger(event._id)).seats).toBe(4)
+  expect(await historyForEvent(event.id)).toEqual([{
+    ...original, tickets: 4, totalPrice: 51, remainingTickets: 0, status: 'cancelled',
+  }])
+  await alice.post(url).send({ tickets: 1 }).expect(409)
+  expect((await ledger(event._id)).seats).toBe(4)
+})
+
+it.each([0, -1, 1.5, '1', null])('rejects invalid cancellation quantity %j without releasing seats', async tickets => {
+  const { event, cancelUrl } = await reserveForAlice()
+  const before = await ledger(event._id)
+  await alice.post(cancelUrl).send({ tickets }).expect(400)
+  expect(await ledger(event._id)).toEqual(before)
+})
+
+it.each([
+  { tickets: 1, successes: 2, remaining: 2 },
+  { tickets: 3, successes: 1, remaining: 1 },
+])('applies only available tickets when two requests each cancel $tickets of four', async ({ tickets, successes, remaining }) => {
+  const event = await createEvent()
+  const booked = await alice.post(bookingUrl(event._id)).send({ tickets: 4 }).expect(201)
+  const cancel = () => alice.post(`/api/bookings/${booked.body.id}/cancel`).send({ tickets })
+  const responses = await Promise.all([cancel(), cancel()])
+
+  expect(responses.filter(response => response.ok)).toHaveLength(successes)
+  expect(responses.filter(response => response.status === 409)).toHaveLength(2 - successes)
+  expect((await ledger(event._id)).seats).toBe(4 - remaining)
+  expect(await historyForEvent(event.id)).toEqual([expect.objectContaining({
+    id: booked.body.id, remainingTickets: remaining, status: 'confirmed',
+  })])
+})

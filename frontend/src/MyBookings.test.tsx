@@ -4,11 +4,13 @@ import { App } from './App'
 
 function visit(path: string, getBookings: () => Response, api: {
   getEvents?: () => Response
-  cancel?: (url: string) => Response | Promise<Response>
+  cancel?: (url: string, body: unknown) => Response | Promise<Response>
 } = {}) {
   window.history.replaceState(null, '', path)
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-    if (init?.method === 'POST' && api.cancel) return api.cancel(url)
+    if (init?.method === 'POST' && api.cancel) {
+      return api.cancel(url, init.body ? JSON.parse(String(init.body)) : undefined)
+    }
     if (init?.method && init.method !== 'GET') throw new Error('Expected a GET request')
     if (url === '/api/auth/me') return Response.json({ email: 'guest@example.com', role: 'user' })
     if (url === '/api/events') return api.getEvents?.() ?? Response.json([])
@@ -74,6 +76,7 @@ function reservation(id: string, name: string, startsIn = 86_400_000, status = '
 }
 
 const cancelButton = { name: /^cancel$/i }
+const cancellationQuantity = { name: /ticket|quantity/i }
 
 it('offers Cancel only on future confirmed bookings and removes it at the start time', async () => {
   vi.useFakeTimers()
@@ -115,9 +118,10 @@ it('cancels the selected booking once and shows its restored seats on Upcoming e
   fireEvent.click(screen.getByRole('link', { name: 'My Bookings' }))
   const card = await screen.findByRole('article', { name: jazz.event.name })
   const button = within(card).getByRole('button', cancelButton)
+  fireEvent.change(within(card).getByRole('spinbutton', cancellationQuantity), { target: { value: '2' } })
   fireEvent.click(button)
   fireEvent.click(button)
-  expect(cancel.mock.calls).toEqual([['/api/bookings/one/cancel']])
+  expect(cancel.mock.calls).toEqual([['/api/bookings/one/cancel', { tickets: 2 }]])
   await act(async () => { release() })
   const updated = within(screen.getByRole('article', { name: jazz.event.name }))
   expect(await updated.findByText(/^cancelled$/i)).toBeVisible()
@@ -137,4 +141,46 @@ it('keeps the confirmed status and reports an error when the API rejects cancell
   fireEvent.click(await screen.findByRole('button', cancelButton))
   expect(await screen.findByRole('alert')).toBeVisible()
   expect(within(screen.getByRole('article', { name: booking.event.name })).getByText(/^confirmed$/i)).toBeVisible()
+})
+
+it('keeps unselected tickets active on the same booking until the last ticket is cancelled', async () => {
+  const booking = { ...reservation('one', 'Jazz Quartet'), tickets: 4, totalPrice: 51 }
+  const other = reservation('two', 'River Walk')
+  let remainingTickets = 4
+  const cancel = vi.fn(() => {
+    remainingTickets = remainingTickets === 4 ? 1 : 0
+    return new Response(null, { status: 204 })
+  })
+  visit('/my-bookings', () => Response.json([
+    { ...booking, remainingTickets, status: remainingTickets ? 'confirmed' : 'cancelled' }, other,
+  ]), { cancel })
+
+  const card = () => within(screen.getByRole('article', { name: booking.event.name }))
+  await screen.findByRole('article', { name: booking.event.name })
+  fireEvent.change(card().getByRole('spinbutton', cancellationQuantity), { target: { value: '3' } })
+  await act(async () => { fireEvent.click(card().getByRole('button', cancelButton)) })
+  expect(cancel).toHaveBeenNthCalledWith(1, '/api/bookings/one/cancel', { tickets: 3 })
+  expect(card().getByText(/\b1 (active |remaining )?ticket\b|(?:active|remaining) tickets?\D*1\b/i)).toBeVisible()
+  expect(card().getByText(/^confirmed$/i)).toBeVisible()
+  expect(within(screen.getByRole('article', { name: other.event.name })).getByText(/2 tickets/i)).toBeVisible()
+  const quantity = card().getByRole('spinbutton', cancellationQuantity)
+  fireEvent.change(quantity, { target: { value: '2' } })
+  fireEvent.click(card().getByRole('button', cancelButton))
+  expect(cancel).toHaveBeenCalledTimes(1)
+  fireEvent.change(quantity, { target: { value: '1' } })
+  await act(async () => { fireEvent.click(card().getByRole('button', cancelButton)) })
+  expect(cancel).toHaveBeenNthCalledWith(2, '/api/bookings/one/cancel', { tickets: 1 })
+  expect(card().getByText(/^cancelled$/i)).toBeVisible()
+  expect(card().queryByRole('button', cancelButton)).toBeNull()
+})
+
+it.each(['', '0', '-1', '1.5', '3'])('prevents submitting an invalid cancellation quantity "%s"', async value => {
+  const booking = reservation('one', 'Jazz Quartet')
+  const cancel = vi.fn(() => new Response(null, { status: 204 }))
+  visit('/my-bookings', () => Response.json([booking]), { cancel })
+  const card = within(await screen.findByRole('article', { name: booking.event.name }))
+  fireEvent.change(card.getByRole('spinbutton', cancellationQuantity), { target: { value } })
+  fireEvent.click(card.getByRole('button', cancelButton))
+  expect(cancel).not.toHaveBeenCalled()
+  expect(card.getByText(/^confirmed$/i)).toBeVisible()
 })
