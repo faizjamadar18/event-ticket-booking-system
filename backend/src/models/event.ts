@@ -1,5 +1,13 @@
 import { Schema, model, type InferSchemaType } from 'mongoose'
 
+const bookingSchema = new Schema({
+  user: { type: String, required: true },
+  tickets: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
+  totalPrice: { type: Number, required: true, min: 0 },
+  bookedAt: { type: Date, required: true },
+  status: { type: String, enum: ['confirmed', 'cancelled'], required: true },
+})
+
 const eventSchema = new Schema({
   eventCode: { type: String, required: true, trim: true, uppercase: true },
   name: { type: String, required: true, trim: true },
@@ -8,6 +16,7 @@ const eventSchema = new Schema({
   startsAt: { type: Date, required: true },
   ticketPrice: { type: Number, required: true, min: 0, validate: Number.isFinite },
   seatsAvailable: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
+  bookings: { type: [bookingSchema], select: false, default: undefined },
 }, { collection: 'events', versionKey: false })
 
 eventSchema.index({ eventCode: 1 }, { unique: true })

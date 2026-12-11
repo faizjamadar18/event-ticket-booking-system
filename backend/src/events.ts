@@ -4,7 +4,7 @@ import { requireSession, requireAdmin } from './auth.js'
 import { isDuplicateKey } from './database.js'
 import { Event, type EventFields } from './models/event.js'
 
-function publicEvent({ _id, ...fields }: EventFields & { _id: Types.ObjectId }) {
+function publicEvent({ _id, bookings: _bookings, ...fields }: EventFields & { _id: Types.ObjectId }) {
   return { id: _id.toHexString(), ...fields }
 }
 class InvalidInput extends Error {}
@@ -80,6 +80,35 @@ events.get(['/', '/search'], async (req, res) => {
   }
   const rows = await Event.find(all ? {} : upcoming(req.query)).sort({ startsAt: 1, _id: 1 }).lean()
   res.json(rows.map(publicEvent))
+})
+
+events.post('/:id/book', async (req, res) => {
+  const tickets = req.body?.tickets
+  if (!Number.isSafeInteger(tickets) || tickets < 1) throw new InvalidInput('Tickets must be a positive whole number')
+
+  const eventId = res.locals.eventId
+  const bookingId = new Types.ObjectId()
+  // Evaluate the start time, capacity and price on the same document version as the write.
+  const result = await Event.updateOne(
+    { _id: eventId, seatsAvailable: { $gte: tickets }, $expr: { $gt: ['$startsAt', '$$NOW'] } },
+    [{ $set: {
+      seatsAvailable: { $subtract: ['$seatsAvailable', tickets] },
+      bookings: { $concatArrays: [{ $ifNull: ['$bookings', []] }, [{
+        _id: bookingId, user: { $literal: res.locals.user.email }, tickets,
+        totalPrice: { $toDouble: { $multiply: [{ $toDecimal: '$ticketPrice' }, tickets] } },
+        bookedAt: '$$NOW', status: 'confirmed',
+      }]] },
+    } }],
+    { updatePipeline: true },
+  )
+  if (result.modifiedCount === 1) {
+    res.status(201).json({ id: bookingId.toHexString() })
+    return
+  }
+  const event = await Event.findById(eventId).select('startsAt').lean()
+  if (!event) { res.status(404).json({ error: 'Event not found' }); return }
+  const error = event.startsAt <= new Date() ? 'The event has already started' : 'Not enough seats available'
+  res.status(409).json({ error })
 })
 
 events.use(requireAdmin)

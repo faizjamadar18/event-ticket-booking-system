@@ -23,8 +23,8 @@ Throughout development, write meaningful tests first, make them pass, and refact
 
 ## 4. Book tickets and view bookings
 
-- [ ] Implement protected `POST /api/events/:id/book`. Accept a whole ticket count from one through the available seats. Reject invalid counts and events that have started with a clear error, leaving availability unchanged.
-- [ ] On success, decrease available seats by the ticket count and save a confirmed booking with the user, event, count, booking time and total price calculated from the ticket price at booking time. Keep the record and seat count consistent across overlapping requests.
+- [x] Implement protected `POST /api/events/:id/book`. Accept a whole ticket count from one through the available seats. Reject invalid counts and events that have started with a clear error, leaving availability unchanged.
+- [x] On success, decrease available seats by the ticket count and save a confirmed booking with the user, event, count, booking time and total price calculated from the ticket price at booking time. Keep the record and seat count consistent across overlapping requests.
 - [ ] Add a ticket quantity selector and **Book** button to each event. Disable booking when the event is sold out or has started.
 - [ ] Implement protected `GET /api/bookings/me` and display the signed-in user's records on **My Bookings**.
 
