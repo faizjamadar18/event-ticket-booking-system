@@ -140,6 +140,51 @@ it('submits only once while pending and displays a capacity rejection from the A
   expect(screen.getByText('8 seats available')).toBeVisible()
 })
 
+it.each([201, 409])('prevents another booking while seats refresh after HTTP %i', async status => {
+  const event = { ...upcomingWorkshop(), seatsAvailable: 1 }
+  let bookingAttempts = 0
+  let finishRefresh!: (response: Response) => void
+  const refresh = new Promise<Response>(resolve => { finishRefresh = resolve })
+  visitDashboard('user', url => {
+    if (url === bookingPath) {
+      bookingAttempts++
+      return status === 201
+        ? Response.json({ id: 'reservation-1' }, { status })
+        : Response.json({ error: 'Not enough seats available' }, { status })
+    }
+    return bookingAttempts ? refresh : Response.json([event])
+  })
+  const card = await screen.findByRole('article')
+  await act(async () => { fireEvent.click(bookButton(card)) })
+  const button = within(card).getByRole('button')
+  expect(button).toBeDisabled()
+  fireEvent.click(button)
+  expect(bookingAttempts).toBe(1)
+  finishRefresh(Response.json([{ ...event, seatsAvailable: 0 }]))
+  expect(await screen.findByText('Sold out')).toBeVisible()
+  expect(bookButton(card)).toBeDisabled()
+})
+
+it('keeps the booking confirmation visible when refreshing seats fails and retries only the listing', async () => {
+  const event = upcomingWorkshop()
+  let listingRequests = 0
+  const api = visitDashboard('user', url => {
+    if (url === bookingPath) return Response.json({ id: 'reservation-1' }, { status: 201 })
+    listingRequests++
+    if (listingRequests === 2) return Response.json({ error: 'Availability unavailable' }, { status: 503 })
+    return Response.json([{ ...event, seatsAvailable: listingRequests === 1 ? 8 : 7 }])
+  })
+  fireEvent.click(bookButton(await screen.findByRole('article')))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Availability unavailable')
+  expect(screen.getByText('Booked 1 ticket.')).toBeVisible()
+  expect(within(screen.getByRole('article')).getByRole('button')).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByText('7 seats available')).toBeVisible()
+  expect(screen.getByText('Booked 1 ticket.')).toBeVisible()
+  expect(bookButton(screen.getByRole('article'))).toBeEnabled()
+  expect(api.mock.calls.filter(([url]) => url === bookingPath)).toHaveLength(1)
+})
+
 it('returns to login if the session expires before booking', async () => {
   visitDashboard('user', url => url === bookingPath
     ? Response.json({ error: 'Please log in' }, { status: 401 })
