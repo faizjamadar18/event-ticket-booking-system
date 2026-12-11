@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 
+import { Events } from './Events'
+
 function Brand() {
   return <Link to="/" className="brand" aria-label="Gather home"><span aria-hidden="true">✳</span> Gather</Link>
 }
@@ -92,8 +94,8 @@ function Dashboard() {
   }
   return <>
     <Header>{verified && <button onClick={logout}>Log out</button>}</Header>
-    <main className="dashboard">
-      {verified ? <h1>Welcome to your dashboard</h1> : !error && <p role="status">Checking your session…</p>}
+    <main>
+      {verified ? <Events /> : !error && <p role="status">Checking your session…</p>}
       {error && <p role="alert">{error}</p>}
     </main>
   </>
