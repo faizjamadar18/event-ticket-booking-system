@@ -8,7 +8,7 @@ A Luma-inspired event discovery and ticket booking project for the Incubyte TDD 
 | --- | --- |
 | `backend/` | Node.js and TypeScript REST API with Express, Mongoose and MongoDB Atlas |
 | `frontend/` | React single-page app with HTML5, CSS3 and Tailwind |
-| `docs/` | Original assessment, FAQ and [implementation requirements](docs/assessment.md) |
+| `docs/` | [Feature requirements and API contract](docs/assessment.md) |
 | `prompts/` | [Complete AI session records](prompts/README.md) |
 
 ## Local development
@@ -58,7 +58,7 @@ Codex implemented and tested the authentication API, React pages and Vite proxy.
 
 Codex standardized historical commit attribution while preserving each project snapshot and its TDD order. For future contributions, enable the shared message check with `git config --local core.hooksPath .githooks` and follow the commit examples in AGENTS.md.
 
-OpenAI Codex read the assessment and FAQ, organized the repository, and drafted the requirements and contributor instructions. For this setup, AI helped translate the booking rules and submission requirements into a reference that future sessions can use. The original PDFs remain available to check that interpretation.
+Codex organized the repository and drafted the contributor instructions. Codex condensed the [assessment brief](docs/assessment.md) into a reference for implementing and testing features.
 
 Codex also configured the npm workspaces and testing tools, wrote the smoke tests first, and wired up the Express and React entry points. Keeping database startup separate from the Express app made the HTTP smoke test runnable without a database service.
 

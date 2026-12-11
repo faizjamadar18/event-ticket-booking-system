@@ -6,3 +6,4 @@ coverage/
 !.env.example
 *.tsbuildinfo
 *.bundle
+/docs/*.pdf

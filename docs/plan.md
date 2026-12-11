@@ -1,0 +1,43 @@
+# Event Ticket Booking System implementation plan
+
+Checked items track implementation progress. See the [assessment brief](assessment.md) for the API contract and feature requirements.
+
+Throughout development, write meaningful tests first, make them pass, and refactor. Aim for high coverage, especially for backend business rules. Use descriptive commits that show the TDD sequence, credit AI assistance on each applicable commit, and keep the code original, readable and maintainable.
+
+## 1. Establish the full-stack project
+
+- [x] Initialize a dedicated Git repository for the kata.
+- [x] Set up the Node.js, TypeScript and Express API with persistent MongoDB storage.
+- [x] Set up the React single-page application with HTML5, CSS3 and Tailwind.
+
+## 2. Authenticate users
+
+- [x] Register and log in users through `POST /api/auth/register` and `POST /api/auth/login`.
+- [x] Connect the registration and login forms to the API and issue a session token for protected requests.
+
+## 3. Manage and discover events
+
+- [x] Store each event's unique ID, event code, name, venue, category, start date and time, ticket price and available seats. Reject duplicate codes on creation and update with a clear error.
+- [x] Give admins API and UI controls to create, edit and delete events and add seats. Enforce admin access on `POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id` and `POST /api/events/:id/add-seats`.
+- [x] Show signed-in users all upcoming events through `GET /api/events`. Connect dashboard filters to `GET /api/events/search` for name, venue, category, date range and price range.
+
+## 4. Book tickets and view bookings
+
+- [ ] Implement protected `POST /api/events/:id/book`. Accept a whole ticket count from one through the available seats. Reject invalid counts and events that have started with a clear error, leaving availability unchanged.
+- [ ] On success, decrease available seats by the ticket count and save a confirmed booking with the user, event, count, booking time and total price calculated from the ticket price at booking time. Keep the record and seat count consistent across overlapping requests.
+- [ ] Add a ticket quantity selector and **Book** button to each event. Disable booking when the event is sold out or has started.
+- [ ] Implement protected `GET /api/bookings/me` and display the signed-in user's records on **My Bookings**.
+
+## 5. Cancel a booking
+
+- [ ] Implement `POST /api/bookings/:id/cancel`. Only the owner can cancel a confirmed booking before the event starts.
+- [ ] Mark the booking cancelled, restore its tickets exactly once, and reject repeat cancellations.
+- [ ] Show **Cancel** only on eligible bookings and reflect the updated status and availability in the UI.
+
+## 6. Verify and submit
+
+- [ ] Check the complete application on desktop and mobile, run the final test suite, and include its results in the test report.
+- [x] Document the project, local setup and run commands for both applications in the root README.
+- [ ] Add screenshots of the finished application and finalize **My AI Usage** with tools used, concrete examples and the candidate's reflection on their impact.
+- [ ] Archive every AI session under `prompts/` as an original export or public share link. If a tool cannot export or store history, include a complete verbatim copy and name the tool. Limit redactions to credentials, personal information and local paths.
+- [ ] Confirm the first commit postdates receipt of the assessment. Submit the public repository link or create, verify and submit a Git bundle containing all deliverables.

@@ -1,6 +1,6 @@
-# Assessment brief
+# Event Ticket Booking System requirements
 
-Sources are the [Event Ticket Booking System assessment](<Event Ticket Booking System Incubyte Assessment.pdf>) and [pre-placement FAQ](<Incubyte pre-placement talk FAQ.pdf>). The FAQ gives the deadline as **13 December at 10 PM** without specifying a time zone. Use the invitation email to resolve timing questions.
+The system requires a REST API backed by a persistent database and a responsive, visually appealing React single-page application built with HTML5, CSS3 and Tailwind.
 
 ## API contract
 
@@ -25,20 +25,17 @@ All event and booking endpoints require token authentication. Registration and l
 - An event has a unique ID, unique event code, name, venue, category, date and time, ticket price and available seat count. Reject duplicate codes on create and update with a clear error.
 - Accept only whole ticket counts from one through the available seat count. Reject invalid requests with a clear error and preserve availability. Booking closes when the event starts.
 - Each successful booking reduces availability by its ticket count. Persist the user, event, count, total price at booking time (ticket price multiplied by count), booking timestamp and status (confirmed or cancelled).
-- Only the owner may cancel, and only before the start. Mark the booking cancelled and restore its tickets exactly once. Keep seat changes consistent with booking records, including when requests overlap.
+- Only the owner may cancel a confirmed booking before the event starts. Cancellation marks the booking cancelled and restores its tickets exactly once.
 
 ## Frontend acceptance
 
 - Provide registration and login forms, an upcoming-events homepage, and event search and filters.
-- Each event lets the user choose a ticket count and book. Disable booking for sold-out events and events that have started.
-- Show the signed-in user's bookings on My Bookings. Offer cancellation for eligible bookings.
+- Each event lets the user choose a ticket count and use a **Book** button. Disable it for sold-out events and events that have started.
+- Show the signed-in user's bookings on **My Bookings**. Provide a **Cancel** button for eligible bookings.
 - Give admins controls to create, edit and delete events and add seats. Enforce permissions in the API as well.
-- Make the SPA responsive and visually appealing, with Luma as the project's design reference.
 
-## Submission checklist
+## Engineering requirements
 
-- Use a fresh repository whose first commit is dated after receipt of the assessment. Preserve the original commit history and the TDD progression.
-- Complete the root README with the project explanation, local setup and run instructions for both applications, screenshots of the working UI, and **My AI Usage**. Prepare to discuss AI use and design trade-offs in the interview.
-- Include a test report showing actual suite results and the complete session records specified in [prompts/](../prompts/README.md).
-- Submit a public GitHub repository link or a Git bundle. For a bundle, commit all deliverables, run `git bundle create <your-full-name>.bundle --all` and `git bundle verify <your-full-name>.bundle` with the candidate's name substituted, then upload through the submission channel.
-- A live deployment and CI/CD pipeline are optional enhancements.
+- Write original, maintainable code with clear names, a clear folder structure and meaningful comments. Apply SOLID design principles.
+- Write tests before implementation and aim for high coverage of meaningful behaviors. Frequent, descriptive Git commits must show the red-green-refactor progression, especially for backend logic.
+- Credit AI assistance on each applicable commit, preserve complete session records and document how AI affected the work in the README's **My AI Usage** section.
