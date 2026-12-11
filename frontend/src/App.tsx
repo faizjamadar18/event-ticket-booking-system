@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-
 import { Events } from './Events'
 
 function Brand() {
@@ -67,7 +66,7 @@ function AuthForm({ register }: { register: boolean }) {
 
 function Dashboard() {
   const navigate = useNavigate()
-  const [verified, setVerified] = useState(false)
+  const [viewer, setViewer] = useState<{ role?: string } | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
@@ -76,7 +75,10 @@ function Dashboard() {
         const response = await fetch('/api/auth/me', { cache: 'no-store' })
         if (!active) return
         if (response.status === 401) navigate('/login', { replace: true })
-        else if (response.ok) setVerified(true)
+        else if (response.ok) {
+          const account = await response.json()
+          if (active) setViewer(account)
+        }
         else setError('Unable to load your dashboard. Refresh to try again.')
       } catch {
         if (active) setError('Unable to reach the server. Refresh to try again.')
@@ -93,9 +95,9 @@ function Dashboard() {
     } catch { setError('Could not log out. Please try again.') }
   }
   return <>
-    <Header>{verified && <button onClick={logout}>Log out</button>}</Header>
+    <Header>{viewer && <button onClick={logout}>Log out</button>}</Header>
     <main>
-      {verified ? <Events /> : !error && <p role="status">Checking your session…</p>}
+      {viewer ? <Events admin={viewer.role === 'admin'} /> : !error && <p role="status">Checking your session…</p>}
       {error && <p role="alert">{error}</p>}
     </main>
   </>

@@ -5,6 +5,10 @@ type EventData = {
   id: string; eventCode: string; name: string; category: string; venue: string
   startsAt: string; ticketPrice: number; seatsAvailable: number
 }
+type Action =
+  | { kind: 'create' }
+  | { kind: 'edit' | 'delete' | 'seats'; event: EventData }
+
 async function readResponse(response: Response) {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
@@ -38,13 +42,73 @@ function Filters({ apply }: { apply: (query: string) => void }) {
   </form>
 }
 
-export function Events() {
+function localDateTime(value: string) {
+  const date = new Date(value)
+  return new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 23)
+}
+
+function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => void; saved: () => void }) {
   const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const current = action.kind === 'create' ? undefined : action.event
+  const title = { create: 'Create event', edit: 'Edit event', delete: 'Delete event', seats: 'Add seats' }[action.kind]
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError('')
+    const form = new FormData(e.currentTarget)
+    let url = '/api/events' + (current ? '/' + current.id : '')
+    const method = { create: 'POST', edit: 'PUT', delete: 'DELETE', seats: 'POST' }[action.kind]
+    let payload
+    try {
+      if (action.kind === 'create' || action.kind === 'edit') {
+        payload = { ...Object.fromEntries(form), startsAt: new Date(String(form.get('startsAt'))).toISOString(),
+          ticketPrice: Number(form.get('ticketPrice')), seatsAvailable: Number(form.get('seatsAvailable')) }
+      } else if (action.kind === 'seats') {
+        url += '/add-seats'
+        payload = { seats: Number(form.get('seats')) }
+      }
+      const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      if (response.status === 401) { navigate('/login', { replace: true }); return }
+      await readResponse(response)
+      saved()
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to save changes') }
+    finally { setBusy(false) }
+  }
+
+  return <section className="event-editor" aria-label={title}>
+    <h2>{title}</h2>
+    <form className="event-fields" onSubmit={submit}>
+      {(action.kind === 'edit' || action.kind === 'create') && <>
+        <label>Event name<input name="name" defaultValue={current?.name} required /></label>
+        <label>Event code<input name="eventCode" defaultValue={current?.eventCode} required /></label>
+        <label>Venue<input name="venue" defaultValue={current?.venue} required /></label>
+        <label>Category<input name="category" defaultValue={current?.category} required /></label>
+        <label>Starts at<input type="datetime-local" step="any" name="startsAt" defaultValue={current && localDateTime(current.startsAt)} required /></label>
+        <label>Ticket price<input type="number" min="0" step="any" name="ticketPrice" defaultValue={current?.ticketPrice} required /></label>
+        <label>Available seats<input type="number" min="0" step="1" name="seatsAvailable" defaultValue={current?.seatsAvailable} required /></label>
+      </>}
+      {action.kind === 'delete' && <p>Delete “{current?.name}”?</p>}
+      {action.kind === 'seats' && <label>Seats to add to {current?.name}<input name="seats" type="number" min="1" step="1" required /></label>}
+      {error && <p role="alert">{error}</p>}
+      <div className="controls"><button className="pill" disabled={busy}>{action.kind === 'delete' ? 'Confirm delete' : 'Save'}</button>
+      <button type="button" onClick={cancel} disabled={busy}>Cancel</button></div>
+    </form>
+  </section>
+}
+
+export function Events({ admin }: { admin: boolean }) {
+  const navigate = useNavigate()
+  const [manage, setManage] = useState(false)
+  const [action, setAction] = useState<Action | null>(null)
   const [query, setQuery] = useState('')
   const [revision, setRevision] = useState(0)
   const [rows, setRows] = useState<EventData[] | null>(null)
   const [error, setError] = useState('')
-  const url = query ? '/api/events/search?' + query : '/api/events'
+  const url = manage ? '/api/events?scope=all' : query ? '/api/events/search?' + query : '/api/events'
   useEffect(() => {
     let active = true
     setRows(null)
@@ -63,15 +127,25 @@ export function Events() {
     return () => { active = false }
   }, [url, revision, navigate])
   return <div className="events">
-    <div className="events-title"><h1>Upcoming events</h1></div>
-    <Filters apply={setQuery} />
+    <div className="events-title"><h1>{manage ? 'Manage events' : 'Upcoming events'}</h1>
+      {admin && <div className="controls">
+        <button onClick={() => { setAction(null); setManage(!manage); setQuery('') }}>{manage ? 'Browse events' : 'Manage events'}</button>
+        {manage && !action && <button className="pill" onClick={() => setAction({ kind: 'create' })}>Create event</button>}
+      </div>}
+    </div>
+    {!manage && <Filters apply={setQuery} />}
+    {manage && action && <EventEditor key={action.kind + ('event' in action ? action.event.id : '')}
+      action={action} cancel={() => setAction(null)} saved={() => { setAction(null); setRevision(r => r + 1) }} />}
     {error ? <p role="alert">{error} <button onClick={() => setRevision(r => r + 1)}>Retry</button></p>
       : !rows ? <p role="status">Loading events…</p>
-      : !rows.length ? <p className="empty">{query ? 'No events match your filters.' : 'No upcoming events yet.'}</p>
+      : !rows.length ? <p className="empty">{manage ? 'No events to manage yet.' : query ? 'No events match your filters.' : 'No upcoming events yet.'}</p>
       : <div className="event-list">{rows.map(event => <article key={event.id} aria-label={event.name}>
         <time dateTime={event.startsAt}>{new Date(event.startsAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>
-        <div><span className="category">{event.category}</span><h2>{event.name}</h2><p>{event.venue}</p></div>
+        <div><span className="category">{event.category}</span><h2>{event.name}</h2><p>{event.venue}</p>
+          {manage && <small>Event code {event.eventCode}</small>}</div>
         <div className="event-meta"><span>Ticket price {event.ticketPrice}</span><span>{event.seatsAvailable} seats available</span></div>
+        {manage && !action && <div className="controls"><button onClick={() => setAction({kind:'edit',event})}>Edit</button>
+          <button onClick={() => setAction({kind:'seats',event})}>Add seats</button><button onClick={() => setAction({kind:'delete',event})}>Delete</button></div>}
       </article>)}</div>}
   </div>
 }

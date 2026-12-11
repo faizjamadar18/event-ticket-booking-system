@@ -27,7 +27,17 @@ Open the frontend and choose **Register**. A successful registration opens `/das
 
 Vite proxies `/api` to port 3000. Set `API_PROXY_TARGET` in the frontend process environment if the backend listens elsewhere. For deployment, serve the frontend and API under the same HTTPS origin, route SPA paths to `index.html`, and set `NODE_ENV=production` for secure cookies. The HTTP-only session cookie expires after 24 hours. Logging in rotates the account's token and logging out revokes it.
 
+## Try event management and discovery
+
+Sign in and open the dashboard to browse upcoming events in start-time order. Combine name, venue or category with a date or ticket-price range. Date filters include both selected days in the browser's local time zone.
+
+Registration creates an attendee. To grant admin access to an intended organizer, register the account first. In Atlas Data Explorer, find that account in the application's `users` collection by its normalized email in `_id`, set the string field `role` to `admin`, and refresh the dashboard. Only a trusted database operator should make this change.
+
+As an admin, choose **Manage events** to see past and upcoming events. Create a future event, edit its details, or increase availability with **Add seats**. Event codes are normalized to uppercase and must be unique. Switch to **Browse events** to try the attendee filters. Deletion requires confirmation.
+
 ## Tests
+
+For the event integration tests, the suite registers users and assigns the admin role inside its generated loopback database. Atlas credentials are only needed to run the development API.
 
 Run `npm test` from the root for both Vitest suites. For backend persistence tests, start a separate MongoDB service on loopback port 27017. Vitest skips environment files and sets a fresh local database URI for each backend test file. The registration suite removes its generated database after the run. The smoke tests can run without a MongoDB service. To focus on one file, pass its workspace-relative path:
 
@@ -36,11 +46,13 @@ npm test -w backend -- test/app.test.ts
 npm test -w frontend -- src/App.test.tsx
 ```
 
-The authentication test run passed all 7 backend and 5 frontend tests. A separate Chrome check against an isolated local database exercised registration, dashboard refresh, logout, direct navigation while signed out, and login. See [AGENTS.md](AGENTS.md) for the TDD workflow and build plan.
+The event-management test run passed all 11 backend and 8 frontend tests. A separate Chrome check used two sessions against an isolated local database. An admin created, edited, increased availability for and deleted an event. An attendee on a mobile-sized screen browsed the same event, applied and cleared a filter, and saw the empty list after deletion. See [AGENTS.md](AGENTS.md) for the TDD workflow and build plan.
 
 ## My AI Usage
 
 Codex migrated account and event persistence to Mongoose. The schemas in `backend/src/models/` use the existing collections and IDs. The API waits for the unique event-code index before listening. Two model tests cover schema validation alongside the existing HTTP tests.
+
+Codex split the role checks, event API and React dashboard into delegated tasks. The main session picked up the partial tests and implementation when the delegated sessions stopped, completed the flow, and checked the integrated results against the assessment.
 
 Codex implemented and tested the authentication API, React pages and Vite proxy. The frontend tests used simulated API responses for redirects and errors. A browser check then exercised the same flow against Express and MongoDB with real session cookies. The complete flow is awaiting candidate review.
 

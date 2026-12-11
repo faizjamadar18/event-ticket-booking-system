@@ -48,12 +48,15 @@ form .pill { width: 100%; padding: 13px; }
 .event-fields .controls, .event-fields [role=alert] { grid-column: 1 / -1; }
 .controls .pill { width: auto; }
 .controls button:not(.pill) { text-decoration: underline; text-underline-offset: 4px; }
-.filters { padding: clamp(16px, 3vw, 30px); border-radius: 14px; background: #f0ece4; margin-bottom: 28px; }
+.filters, .event-editor { padding: clamp(16px, 3vw, 30px); border-radius: 14px; background: #f0ece4; margin-bottom: 28px; }
+.event-editor h2 { font-size: 1.45rem; margin-bottom: 14px; }
 .event-list article { display: grid; grid-template-columns: minmax(120px,.8fr) 2fr 1fr; align-items: center; gap: 12px 25px; padding-block: 24px; border-top: 1px solid #d8d3ca; overflow-wrap: anywhere; }
+.event-list article .controls { grid-column: 2 / -1; }
 .event-list time, .category { color: #68479b; font-weight: 600; }
 .event-list h2 { font-family: Georgia, serif; font-size: 1.65rem; }
 .event-meta { display: grid; gap: 3px; }
 .empty { padding: 30px 0; border-top: 1px solid #d8d3ca; }
 @media (max-width: 600px) {
   .event-list article { grid-template-columns: 1fr; }
+  .event-list article .controls { grid-column: 1; }
 }
