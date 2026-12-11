@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 type EventData = {
@@ -47,12 +47,15 @@ function localDateTime(value: string) {
   return new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 23)
 }
 
-function TicketForm({ event, refresh }: { event: EventData; refresh: () => void }) {
+function TicketForm({ event, listingRevision, refresh }: {
+  event: EventData; listingRevision: number; refresh: () => number
+}) {
   const navigate = useNavigate()
   const [quantity, setQuantity] = useState('1')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmation, setConfirmation] = useState('')
+  const [requiredRevision, setRequiredRevision] = useState(0)
   const startsAt = Date.parse(event.startsAt)
   const [started, setStarted] = useState(() => Date.now() >= startsAt)
 
@@ -69,11 +72,11 @@ function TicketForm({ event, refresh }: { event: EventData; refresh: () => void 
   }, [startsAt])
 
   const tickets = Number(quantity)
-  const unavailable = started || event.seatsAvailable === 0
+  const unavailable = started || event.seatsAvailable === 0 || listingRevision < requiredRevision
   const valid = Number.isSafeInteger(tickets) && tickets >= 1 && tickets <= event.seatsAvailable
   async function book(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (busy || !valid || Date.now() >= startsAt) return
+    if (busy || unavailable || !valid || Date.now() >= startsAt) return
     setBusy(true)
     setError('')
     setConfirmation('')
@@ -82,11 +85,11 @@ function TicketForm({ event, refresh }: { event: EventData; refresh: () => void 
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickets }),
       })
       if (response.status === 401) { navigate('/login', { replace: true }); return }
-      if (response.status === 409) refresh()
+      if (response.status === 409) setRequiredRevision(refresh())
       await readResponse(response)
       setConfirmation(`Booked ${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}.`)
       setQuantity('1')
-      refresh()
+      setRequiredRevision(refresh())
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to book tickets')
     } finally { setBusy(false) }
@@ -161,10 +164,16 @@ export function Events({ admin }: { admin: boolean }) {
   const [action, setAction] = useState<Action | null>(null)
   const [query, setQuery] = useState('')
   const [revision, setRevision] = useState(0)
-  const [listing, setListing] = useState<{ url: string; rows: EventData[] } | null>(null)
+  const latestRevision = useRef(0)
+  function refreshEvents() {
+    const nextRevision = ++latestRevision.current
+    setRevision(nextRevision)
+    return nextRevision
+  }
+  const [listing, setListing] = useState<{ url: string; revision: number; rows: EventData[] } | null>(null)
   const [error, setError] = useState('')
   const url = manage ? '/api/events?scope=all' : query ? '/api/events/search?' + query : '/api/events'
-  const rows = listing?.url === url ? listing.rows : null
+  const currentListing = listing?.url === url ? listing : null
   useEffect(() => {
     let active = true
     setError('')
@@ -175,7 +184,7 @@ export function Events({ admin }: { admin: boolean }) {
         if (response.status === 401) { navigate('/login', { replace: true }); return }
         await readResponse(response)
         const data: EventData[] = await response.json()
-        if (active) setListing({ url, rows: data })
+        if (active) setListing({ url, revision, rows: data })
       } catch (err) { if (active) setError(err instanceof Error ? err.message : 'Unable to load events') }
     }
     void load()
@@ -190,16 +199,16 @@ export function Events({ admin }: { admin: boolean }) {
     </div>
     {!manage && <Filters apply={setQuery} />}
     {manage && action && <EventEditor key={action.kind + ('event' in action ? action.event.id : '')}
-      action={action} cancel={() => setAction(null)} saved={() => { setAction(null); setRevision(r => r + 1) }} />}
-    {error ? <p role="alert">{error} <button onClick={() => setRevision(r => r + 1)}>Retry</button></p>
-      : !rows ? <p role="status">Loading events…</p>
-      : !rows.length ? <p className="empty">{manage ? 'No events to manage yet.' : query ? 'No events match your filters.' : 'No upcoming events yet.'}</p>
-      : <div className="event-list">{rows.map(event => <article key={event.id} aria-label={event.name}>
+      action={action} cancel={() => setAction(null)} saved={() => { setAction(null); refreshEvents() }} />}
+    {error && <p role="alert">{error} <button onClick={refreshEvents}>Retry</button></p>}
+    {!currentListing ? !error && <p role="status">Loading events…</p>
+      : !currentListing.rows.length ? <p className="empty">{manage ? 'No events to manage yet.' : query ? 'No events match your filters.' : 'No upcoming events yet.'}</p>
+      : <div className="event-list">{currentListing.rows.map(event => <article key={event.id} aria-label={event.name}>
         <time dateTime={event.startsAt}>{new Date(event.startsAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>
         <div><span className="category">{event.category}</span><h2>{event.name}</h2><p>{event.venue}</p>
           {manage && <small>Event code {event.eventCode}</small>}</div>
         <div className="event-meta"><span>Ticket price {event.ticketPrice}</span><span>{event.seatsAvailable} seats available</span></div>
-        {!manage && <TicketForm event={event} refresh={() => setRevision(r => r + 1)} />}
+        {!manage && <TicketForm event={event} listingRevision={currentListing.revision} refresh={refreshEvents} />}
         {manage && !action && <div className="controls"><button onClick={() => setAction({kind:'edit',event})}>Edit</button>
           <button onClick={() => setAction({kind:'seats',event})}>Add seats</button><button onClick={() => setAction({kind:'delete',event})}>Delete</button></div>}
       </article>)}</div>}
