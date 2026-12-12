@@ -36,7 +36,7 @@ Throughout development, write meaningful tests first, make them pass, and refact
 
 ## 6. Extend the event form
 
-- [ ] Require and save start and end dates and times, a time zone, a description, a hero image and a venue selected through location search when creating or editing events. Use monthly calendars, 30-minute time slots and city names with GMT offsets. Disable past choices and require the end to follow the start.
+- [x] Require and save start and end dates and times, a time zone, a description, a hero image and a venue selected through location search when creating or editing events. Use monthly calendars, 30-minute time slots and city names with GMT offsets. Disable past choices and require the end to follow the start.
 
 ## 7. Verify and submit
 

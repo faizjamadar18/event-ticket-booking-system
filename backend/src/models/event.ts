@@ -15,6 +15,11 @@ const eventSchema = new Schema({
   venue: { type: String, required: true, trim: true },
   category: { type: String, required: true, trim: true },
   startsAt: { type: Date, required: true },
+  // The event API requires these fields on create and edit. Older events can lack them.
+  endsAt: Date,
+  timeZone: String,
+  description: String,
+  image: String,
   ticketPrice: { type: Number, required: true, min: 0, validate: Number.isFinite },
   seatsAvailable: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
   bookings: { type: [bookingSchema], select: false, default: undefined },

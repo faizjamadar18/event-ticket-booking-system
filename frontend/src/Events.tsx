@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useEventStarted } from './useEventStarted'
+import { EventSchedule } from './EventSchedule'
+import { EventVenue } from './EventVenue'
+import { EventImage } from './EventImage'
+import './event-editor.css'
 
 type EventData = {
   id: string; eventCode: string; name: string; category: string; venue: string
   startsAt: string; ticketPrice: number; seatsAvailable: number
+  endsAt?: string; timeZone?: string; description?: string; image?: string
 }
 type Action =
   | { kind: 'create' }
@@ -41,11 +46,6 @@ function Filters({ apply }: { apply: (query: string) => void }) {
     <label>Maximum price<input type="number" min="0" step="any" name="maxPrice" /></label>
     <div className="controls"><button className="pill">Apply filters</button><button type="reset">Clear filters</button></div>
   </form>
-}
-
-function localDateTime(value: string) {
-  const date = new Date(value)
-  return new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 23)
 }
 
 function TicketForm({ event, listingRevision, refresh }: {
@@ -112,7 +112,14 @@ function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => 
     let payload
     try {
       if (action.kind === 'create' || action.kind === 'edit') {
-        payload = { ...Object.fromEntries(form), startsAt: new Date(String(form.get('startsAt'))).toISOString(),
+        if (!form.get('startsAt') || Date.parse(String(form.get('startsAt'))) <= Date.now()) {
+          throw new Error('Choose a future start date and time.')
+        }
+        if (!form.get('endsAt')) throw new Error('Choose an end date and time after the start.')
+        if (!form.get('venue')) throw new Error('Select a venue from the search results.')
+        if (!String(form.get('description') ?? '').trim()) throw new Error('Enter a description.')
+        if (!form.get('image')) throw new Error('Choose an event image.')
+        payload = { ...Object.fromEntries(form),
           ticketPrice: Number(form.get('ticketPrice')), seatsAvailable: Number(form.get('seatsAvailable')) }
       } else if (action.kind === 'seats') {
         url += '/add-seats'
@@ -130,13 +137,19 @@ function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => 
     <h2>{title}</h2>
     <form className="event-fields" onSubmit={submit}>
       {(action.kind === 'edit' || action.kind === 'create') && <>
-        <label>Event name<input name="name" defaultValue={current?.name} required /></label>
-        <label>Event code<input name="eventCode" defaultValue={current?.eventCode} required /></label>
-        <label>Venue<input name="venue" defaultValue={current?.venue} required /></label>
-        <label>Category<input name="category" defaultValue={current?.category} required /></label>
-        <label>Starts at<input type="datetime-local" step="any" name="startsAt" defaultValue={current && localDateTime(current.startsAt)} required /></label>
-        <label>Ticket price<input type="number" min="0" step="any" name="ticketPrice" defaultValue={current?.ticketPrice} required /></label>
-        <label>Available seats<input type="number" min="0" step="1" name="seatsAvailable" defaultValue={current?.seatsAvailable} required /></label>
+        <div className="editor-details">
+          <EventImage initialImage={current?.image} />
+          <div className="editor-info">
+            <label>Event name<input name="name" defaultValue={current?.name} required /></label>
+            <label>Event code<input name="eventCode" defaultValue={current?.eventCode} required /></label>
+            <label>Category<input name="category" defaultValue={current?.category} required /></label>
+            <EventSchedule current={current} />
+            <EventVenue initialVenue={current?.venue} />
+            <label>Description<textarea name="description" rows={4} defaultValue={current?.description} required /></label>
+            <label>Ticket price<input type="number" min="0" step="any" name="ticketPrice" defaultValue={current?.ticketPrice} required /></label>
+            <label>Available seats<input type="number" min="0" step="1" name="seatsAvailable" defaultValue={current?.seatsAvailable} required /></label>
+          </div>
+        </div>
       </>}
       {action.kind === 'delete' && <p>Delete “{current?.name}”?</p>}
       {action.kind === 'seats' && <label>Seats to add to {current?.name}<input name="seats" type="number" min="1" step="1" required /></label>}

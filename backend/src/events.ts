@@ -9,18 +9,27 @@ function publicEvent({ _id, bookings: _bookings, ...fields }: EventFields & { _i
 }
 class InvalidInput extends Error {}
 
+const eventTimeZones = new Set([
+  'America/Los_Angeles', 'America/Chicago', 'America/Toronto', 'America/New_York',
+  'America/Sao_Paulo', 'Europe/London', 'Europe/Madrid', 'Europe/Paris',
+  'Asia/Dubai', 'Asia/Kolkata', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney',
+])
+const heroImages = new Set([
+  'conference', 'race', 'live-show', 'festival', 'concert', 'performance', 'audience', 'talk',
+].map(name => `/images/hero/${name}.jpg`))
+
 function requiredText(value: unknown, field: string) {
   if (typeof value !== 'string' || !value.trim()) throw new InvalidInput(`Enter a valid ${field}`)
   return value.trim()
 }
 
-function dateValue(value: unknown, field: string, dayEnd = false) {
+function dateValue(value: unknown, field: string, dayBoundary?: 'start' | 'end') {
   const text = requiredText(value, field)
   const day = /^\d{4}-\d\d-\d\d$/.test(text)
   const instant = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d{1,3})?)?(Z|[+-]\d\d:\d\d)$/.test(text)
-  if (!instant && !(day && field !== 'start time')) throw new InvalidInput(`Invalid ${field}`)
+  if (!instant && !(day && dayBoundary)) throw new InvalidInput(`Invalid ${field}`)
   const calendar = new Date(text.slice(0, 10) + 'T00:00:00Z')
-  const time = new Date(day ? text + (dayEnd ? 'T23:59:59.999Z' : 'T00:00:00Z') : text)
+  const time = new Date(day ? text + (dayBoundary === 'end' ? 'T23:59:59.999Z' : 'T00:00:00Z') : text)
   if (!Number.isFinite(+time) || !Number.isFinite(+calendar) || calendar.toISOString().slice(0, 10) !== text.slice(0, 10)) {
     throw new InvalidInput(`Invalid ${field}`)
   }
@@ -35,10 +44,24 @@ function fields(body: Partial<EventFields> = {}): EventFields {
   if (typeof seatsAvailable !== 'number' || !Number.isSafeInteger(seatsAvailable) || seatsAvailable < 0) {
     throw new InvalidInput('Available seats must be a nonnegative whole number')
   }
+  const timeZone = requiredText(body.timeZone, 'time zone')
+  if (!eventTimeZones.has(timeZone)) throw new InvalidInput('Choose a supported time zone')
+  const startsAt = dateValue(body.startsAt, 'start time')
+  const endsAt = dateValue(body.endsAt, 'end time')
+  if (+startsAt <= Date.now()) throw new InvalidInput('Start time must be in the future')
+  if (endsAt <= startsAt) throw new InvalidInput('End time must be after start time')
+  // Every supported offset is a multiple of 30 minutes, including during daylight saving.
+  const halfHour = 30 * 60_000
+  if (+startsAt % halfHour !== 0 || +endsAt % halfHour !== 0) {
+    throw new InvalidInput('Choose start and end times in 30-minute intervals')
+  }
+  const image = requiredText(body.image, 'image')
+  if (!heroImages.has(image)) throw new InvalidInput('Choose an image from the event gallery')
   return {
     eventCode: requiredText(body.eventCode, 'event code').toUpperCase(),
     name: requiredText(body.name, 'name'), venue: requiredText(body.venue, 'venue'),
-    category: requiredText(body.category, 'category'), startsAt: dateValue(body.startsAt, 'start time'),
+    category: requiredText(body.category, 'category'), description: requiredText(body.description, 'description'),
+    startsAt, endsAt, timeZone, image,
     ticketPrice, seatsAvailable,
   }
 }
@@ -49,8 +72,8 @@ function price(value: unknown) {
 }
 
 function upcoming(query: Request['query']): QueryFilter<EventFields> {
-  const lower = query.dateFrom === undefined ? undefined : dateValue(query.dateFrom, 'start date')
-  const upper = query.dateTo === undefined ? undefined : dateValue(query.dateTo, 'end date', true)
+  const lower = query.dateFrom === undefined ? undefined : dateValue(query.dateFrom, 'start date', 'start')
+  const upper = query.dateTo === undefined ? undefined : dateValue(query.dateTo, 'end date', 'end')
   if (lower && upper && lower > upper) throw new InvalidInput('Invalid date range')
   const filter: QueryFilter<EventFields> = { startsAt: {
     $gt: new Date(), ...(lower && { $gte: lower }), ...(upper && { $lte: upper }),
