@@ -80,22 +80,28 @@ export function EventVenue({ initialVenue = '' }: { initialVenue?: string }) {
   }
 
   return <div className="venue-search">
-    <label>Venue
-      <input ref={input} role="combobox" autoComplete="off" required value={query}
-        placeholder="Search for a place or address" aria-autocomplete="list"
-        aria-expanded={searching} aria-controls={searching ? listId : undefined}
-        aria-activedescendant={searching && active >= 0 ? `${listId}-${active}` : undefined}
-        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={handleKey}
-        onChange={event => {
-          const text = event.target.value
-          event.target.setCustomValidity(text ? 'Choose a location from the list.' : '')
-          setQuery(text)
-          setVenue('')
-          setOptions([])
-          setActive(-1)
-          setMessage('Searching locations…')
-          setOpen(true)
-        }} />
+    <label className="venue-card">
+      <svg className="field-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>
+      </svg>
+      <div className="venue-input-wrap">
+        <span className="sr-only">Venue</span>
+        <input ref={input} role="combobox" autoComplete="off" required value={query}
+          placeholder="Add Event Location" aria-autocomplete="list"
+          aria-expanded={searching} aria-controls={searching ? listId : undefined}
+          aria-activedescendant={searching && active >= 0 ? `${listId}-${active}` : undefined}
+          onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={handleKey}
+          onChange={event => {
+            const text = event.target.value
+            event.target.setCustomValidity(text ? 'Choose a location from the list.' : '')
+            setQuery(text)
+            setVenue('')
+            setOptions([])
+            setActive(-1)
+            setMessage('Searching locations…')
+            setOpen(true)
+          }} />
+      </div>
     </label>
     <input type="hidden" name="venue" value={venue} />
     {searching && <div className="venue-options">
@@ -106,6 +112,5 @@ export function EventVenue({ initialVenue = '' }: { initialVenue?: string }) {
       </div>
       {message && <p role="status">{message}</p>}
     </div>}
-    <small>Photon · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></small>
   </div>
 }

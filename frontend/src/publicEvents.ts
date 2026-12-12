@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 export type PublicEvent = {
   id: string; name: string; category: string; venue: string
@@ -38,9 +38,14 @@ function usePublicData<T>(url: string) {
   return result?.url === url ? result : { data: null, error: null }
 }
 
-export function usePublicEvents() {
+export function usePublicEvents(recent?: number) {
   const { data, error } = usePublicData<PublicEvent[]>('/api/public/events')
-  return { events: data, error }
+  const events = useMemo(() => {
+    if (!data || recent === undefined) return data
+    // An ObjectId sorts by creation time, so the newest events come first.
+    return [...data].sort((a, b) => b.id.localeCompare(a.id)).slice(0, recent)
+  }, [data, recent])
+  return { events, error }
 }
 
 export function usePublicEvent(id: string | undefined) {

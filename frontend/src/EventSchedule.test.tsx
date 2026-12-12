@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Events } from './Events'
+import { CreateEvent } from './Events'
 
 const button = (name: RegExp | string) => screen.getByRole('button', { name })
 const choose = (name: RegExp | string) => fireEvent.click(button(name))
@@ -9,11 +9,7 @@ const choose = (name: RegExp | string) => fireEvent.click(button(name))
 async function openEditor(now = '2026-12-12T05:15:00Z') {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(now))
-  vi.stubGlobal('fetch', async () => Response.json([]))
-  render(<MemoryRouter><Events admin /></MemoryRouter>)
-  choose('Manage events')
-  choose('Create event')
-  await screen.findByText('No events to manage yet.')
+  render(<MemoryRouter><CreateEvent /></MemoryRouter>)
 }
 
 afterEach(() => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
 
@@ -8,9 +8,10 @@ const workshop = {
 }
 
 function visitDashboard(role: 'user' | 'admin', respond: (url: string, init?: RequestInit) => Response | Promise<Response>) {
-  window.history.replaceState(null, '', '/dashboard')
+  window.history.replaceState(null, '', '/dashboard/discover')
   const api = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/auth/me') return Response.json({ email: 'guest@example.com', role })
+    if (url === '/api/bookings/me') return Response.json([])
     return respond(url, init)
   })
   vi.stubGlobal('fetch', api)
@@ -30,18 +31,20 @@ it('shows upcoming events with their venue, price and availability to a signed-i
   })
   const card = await screen.findByRole('article', { name: 'Print club' })
   expect(within(card).getByText('Paper House')).toBeVisible()
-  expect(within(card).getByText('Ticket price 25')).toBeVisible()
-  expect(within(card).getByText('8 seats available')).toBeVisible()
-  expect(screen.queryByRole('button', { name: 'Manage events' })).toBeNull()
+  const dialog = openBooking(card)
+  expect(dialog).toHaveTextContent('25per ticket · 8 seats left')
+  expect(screen.queryByRole('link', { name: /Manage events/ })).toBeNull()
 })
 
 it('applies attendee filters and clears them to restore discovery', async () => {
   const api = visitDashboard('user', url => Response.json(url === '/api/events' ? [workshop] : []))
   await screen.findByRole('article')
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
   fireEvent.change(screen.getByLabelText('Venue'), { target: { value: 'West' } })
   fireEvent.click(screen.getByRole('button', {name:'Apply filters'}))
   expect(await screen.findByText('No events match your filters.')).toBeVisible()
   expect(api.mock.calls.some(([url]) => url === '/api/events/search?venue=West')).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
   fireEvent.click(screen.getByRole('button', {name:'Clear filters'}))
   expect(await screen.findByRole('article')).toBeVisible()
 })
@@ -56,7 +59,7 @@ it('offers management only after verifying the admin role and confirms deletion'
     }
     return Response.json(deleted ? [] : [workshop])
   })
-  fireEvent.click(await screen.findByRole('button', {name:'Manage events'}))
+  fireEvent.click(await screen.findByRole('link', {name:/Manage events/}))
   fireEvent.click(await screen.findByRole('button', {name:'Delete'}))
   expect(deleted).toBe(false)
   fireEvent.click(screen.getByRole('button', {name:'Confirm delete'}))
@@ -66,9 +69,15 @@ it('offers management only after verifying the admin role and confirms deletion'
 const bookingPath = '/api/events/event-1/book'
 const upcomingWorkshop = () => ({ ...workshop, startsAt: new Date(Date.now() + 86_400_000).toISOString() })
 const bookButton = (card: HTMLElement) => within(card).getByRole('button', { name: /^book$/i })
-const quantity = (card: HTMLElement) => within(card).getByRole('spinbutton', { name: /ticket|quantity/i })
+function openBooking(card: HTMLElement) {
+  fireEvent.click(bookButton(card))
+  return screen.getByRole('dialog')
+}
+const stepper = () => within(screen.getByRole('group', { name: 'Ticket quantity' }))
+const increase = () => stepper().getByRole('button', { name: 'Increase ticket quantity' })
+const decrease = () => stepper().getByRole('button', { name: 'Decrease ticket quantity' })
 
-it('books the selected quantity on the correct event and shows the remaining availability', async () => {
+it('books the selected quantity on the correct event and removes it from discovery', async () => {
   const event = upcomingWorkshop()
   const other = { ...event, id: 'event-2', name: 'Drawing club' }
   let booked = false
@@ -77,26 +86,39 @@ it('books the selected quantity on the correct event and shows the remaining ava
       booked = true
       return Response.json({ id: 'reservation-1' }, { status: 201 })
     }
-    return Response.json([other, { ...event, seatsAvailable: booked ? 0 : 8 }])
+    return Response.json(booked ? [other] : [other, event])
   })
   const card = await screen.findByRole('article', { name: event.name })
-  expect(quantity(card)).toHaveValue(1)
-  fireEvent.change(quantity(card), { target: { value: '8' } })
-  expect(quantity(screen.getByRole('article', { name: other.name }))).toHaveValue(1)
-  fireEvent.click(bookButton(card))
-  expect(await screen.findByText('0 seats available')).toBeVisible()
+  const dialog = openBooking(card)
+  expect(stepper().getByText('1')).toBeVisible()
+  for (let i = 1; i < 8; i++) fireEvent.click(increase())
+  expect(dialog).toHaveTextContent('200 total')
+  fireEvent.click(bookButton(dialog))
+  expect(await screen.findByText(/Booked 8 tickets for Print club/)).toBeVisible()
   expect(api).toHaveBeenCalledWith(bookingPath, expect.objectContaining({
     method: 'POST', body: JSON.stringify({ tickets: 8 }),
   }))
-  expect(bookButton(screen.getByRole('article', { name: event.name }))).toBeDisabled()
-  expect(bookButton(screen.getByRole('article', { name: other.name }))).toBeEnabled()
+  expect(screen.queryByRole('article', { name: event.name })).toBeNull()
+  const remaining = screen.getByRole('article', { name: other.name })
+  await waitFor(() => expect(bookButton(remaining)).toBeEnabled())
+  openBooking(remaining)
+  expect(stepper().getByText('1')).toBeVisible()
 })
 
-it.each(['', '0', '-1', '1.5', '9'])('prevents a booking with quantity "%s"', async value => {
-  const api = visitDashboard('user', () => Response.json([upcomingWorkshop()]))
-  const card = await screen.findByRole('article')
-  fireEvent.change(quantity(card), { target: { value } })
-  fireEvent.click(bookButton(card))
+it.each([1, 2, 3, 4, 8])('limits ticket quantity to whole numbers from one through %i available seats', async seatsAvailable => {
+  const api = visitDashboard('user', () => Response.json([{ ...upcomingWorkshop(), seatsAvailable }]))
+  openBooking(await screen.findByRole('article'))
+  expect(decrease()).toBeDisabled()
+  fireEvent.click(decrease())
+  for (let count = 1; count < seatsAvailable; count++) {
+    expect(stepper().getByText(String(count))).toBeVisible()
+    fireEvent.click(increase())
+  }
+  expect(increase()).toBeDisabled()
+  fireEvent.click(increase())
+  expect(stepper().getByText(String(seatsAvailable))).toBeVisible()
+  fireEvent.click(decrease())
+  expect(stepper().getByText(String(Math.max(1, seatsAvailable - 1)))).toBeVisible()
   expect(api.mock.calls.some(([url]) => url === bookingPath)).toBe(false)
 })
 
@@ -108,8 +130,9 @@ it.each([
     ...workshop, seatsAvailable, startsAt: new Date(Date.now() + startsIn).toISOString(),
   }]))
   const card = await screen.findByRole('article')
-  expect(bookButton(card)).toBeDisabled()
-  fireEvent.click(bookButton(card))
+  const button = within(card).getByRole('button', { name: seatsAvailable ? 'Started' : 'Sold out' })
+  expect(button).toBeDisabled()
+  fireEvent.click(button)
   expect(api.mock.calls.some(([url]) => url === bookingPath)).toBe(false)
 })
 
@@ -122,7 +145,7 @@ it('disables Book at the start time while the event card is open', async () => {
   const card = screen.getByRole('article')
   expect(bookButton(card)).toBeEnabled()
   await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
-  expect(bookButton(card)).toBeDisabled()
+  expect(within(card).getByRole('button', { name: 'Started' })).toBeDisabled()
 })
 
 it('submits only once while pending and displays a capacity rejection from the API', async () => {
@@ -130,14 +153,14 @@ it('submits only once while pending and displays a capacity rejection from the A
   const pending = new Promise<Response>(resolve => { finish = resolve })
   const api = visitDashboard('user', url => url === bookingPath ? pending : Response.json([upcomingWorkshop()]))
   const card = await screen.findByRole('article')
-  const button = bookButton(card)
+  const button = bookButton(openBooking(card))
   fireEvent.click(button)
   expect(button).toBeDisabled()
   fireEvent.click(button)
   expect(api.mock.calls.filter(([url]) => url === bookingPath)).toHaveLength(1)
   finish(Response.json({ error: 'Not enough seats available' }, { status: 409 }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Not enough seats available')
-  expect(screen.getByText('8 seats available')).toBeVisible()
+  expect(screen.getByRole('dialog')).toHaveTextContent('8 seats left')
 })
 
 it.each([201, 409])('prevents another booking while seats refresh after HTTP %i', async status => {
@@ -154,15 +177,21 @@ it.each([201, 409])('prevents another booking while seats refresh after HTTP %i'
     }
     return bookingAttempts ? refresh : Response.json([event])
   })
-  const card = await screen.findByRole('article')
-  await act(async () => { fireEvent.click(bookButton(card)) })
-  const button = within(card).getByRole('button')
-  expect(button).toBeDisabled()
-  fireEvent.click(button)
+  const dialog = openBooking(await screen.findByRole('article'))
+  await act(async () => { fireEvent.click(bookButton(dialog)) })
+  if (status === 409) {
+    const button = within(dialog).getByRole('button', { name: /^book/i })
+    expect(button).toBeDisabled()
+    fireEvent.click(button)
+  } else {
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('article')).toBeNull()
+  }
   expect(bookingAttempts).toBe(1)
-  finishRefresh(Response.json([{ ...event, seatsAvailable: 0 }]))
-  expect(await screen.findByText('Sold out')).toBeVisible()
-  expect(bookButton(card)).toBeDisabled()
+  await act(async () => { finishRefresh(Response.json([{ ...event, seatsAvailable: 0 }])) })
+  const card = screen.getByRole('article')
+  expect(within(card).getByRole('button', { name: 'Sold out' })).toBeDisabled()
+  if (status === 409) expect(within(dialog).getByRole('button', { name: 'Sold out' })).toBeDisabled()
 })
 
 it('keeps the booking confirmation visible when refreshing seats fails and retries only the listing', async () => {
@@ -172,15 +201,16 @@ it('keeps the booking confirmation visible when refreshing seats fails and retri
     if (url === bookingPath) return Response.json({ id: 'reservation-1' }, { status: 201 })
     listingRequests++
     if (listingRequests === 2) return Response.json({ error: 'Availability unavailable' }, { status: 503 })
-    return Response.json([{ ...event, seatsAvailable: listingRequests === 1 ? 8 : 7 }])
+    return Response.json(listingRequests === 1 ? [event] : [{ ...event, id: 'event-2', name: 'Other event', seatsAvailable: 7 }])
   })
-  fireEvent.click(bookButton(await screen.findByRole('article')))
+  fireEvent.click(bookButton(openBooking(await screen.findByRole('article'))))
   expect(await screen.findByRole('alert')).toHaveTextContent('Availability unavailable')
-  expect(screen.getByText('Booked 1 ticket.')).toBeVisible()
-  expect(within(screen.getByRole('article')).getByRole('button')).toBeDisabled()
+  expect(screen.getByText(/Booked 1 ticket for Print club/)).toBeVisible()
+  expect(screen.queryByRole('article')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-  expect(await screen.findByText('7 seats available')).toBeVisible()
-  expect(screen.getByText('Booked 1 ticket.')).toBeVisible()
+  const other = await screen.findByRole('article', { name: 'Other event' })
+  expect(openBooking(other)).toHaveTextContent('7 seats left')
+  expect(screen.getByText(/Booked 1 ticket for Print club/)).toBeVisible()
   expect(bookButton(screen.getByRole('article'))).toBeEnabled()
   expect(api.mock.calls.filter(([url]) => url === bookingPath)).toHaveLength(1)
 })
@@ -189,7 +219,7 @@ it('returns to login if the session expires before booking', async () => {
   visitDashboard('user', url => url === bookingPath
     ? Response.json({ error: 'Please log in' }, { status: 401 })
     : Response.json([upcomingWorkshop()]))
-  fireEvent.click(bookButton(await screen.findByRole('article')))
+  fireEvent.click(bookButton(openBooking(await screen.findByRole('article'))))
   expect(await screen.findByLabelText('Password')).toBeVisible()
   expect(window.location.pathname).toBe('/login')
 })

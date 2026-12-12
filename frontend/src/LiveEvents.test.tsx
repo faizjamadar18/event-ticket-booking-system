@@ -16,6 +16,7 @@ function visit(path: string, rows = events, status = 200) {
   window.history.replaceState(null, '', path)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/auth/me') return new Response(null, { status: 401 })
     if (url === '/api/public/events') return Response.json(rows, { status })
     if (url.startsWith('/api/public/events/')) {
       const event = rows.find(row => url === '/api/public/events/' + row.id)

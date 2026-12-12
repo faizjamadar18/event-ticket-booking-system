@@ -53,6 +53,7 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     tintColor: '#AE6BCF',
     heroImage: '/images/categories/family.png',
     iconImage: '/images/categories/family-icon.png',
+    coverKeywords: 'Family walks\nYouth workshops\nCamps Meetups',
     landingIcon: {
       color: '#b975da',
       glyph: (
@@ -82,6 +83,7 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     tintColor: '#AF7A35',
     heroImage: '/images/categories/games.png',
     iconImage: '/images/categories/games-icon.png',
+    coverKeywords: 'Tabletop nights\nTrivia\nCo-op tournaments',
     landingIcon: {
       color: '#d97706',
       glyph: (
@@ -109,6 +111,7 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     tintColor: '#5773CF',
     heroImage: '/images/categories/tech.png',
     iconImage: '/images/categories/tech-icon.png',
+    coverKeywords: 'Hackathons\nProduct architecture\nWeb Hardware',
     landingIcon: {
       color: '#6b8bf5',
       glyph: (
@@ -137,6 +140,7 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     tintColor: '#D58530',
     heroImage: '/images/categories/food.png',
     iconImage: '/images/categories/food-icon.png',
+    coverKeywords: 'Tastings\nSupper clubs\nPopup kitchens',
     landingIcon: {
       color: '#e59238',
       glyph: (
@@ -162,6 +166,7 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     tintColor: '#D96D9B',
     heroImage: '/images/categories/ai.png',
     iconImage: '/images/categories/ai-icon.png',
+    coverKeywords: 'Build nights\nModel evaluation\nAgents Systems',
     landingIcon: {
       color: '#ea5f9e',
       glyph: (
@@ -195,6 +200,7 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     tintColor: '#AEA73C',
     heroImage: '/images/categories/arts.png',
     iconImage: '/images/categories/arts-icon.png',
+    coverKeywords: 'Painting\nCeramics\nGallery openings',
     landingIcon: {
       color: '#b4ae34',
       glyph: (
@@ -221,6 +227,7 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     tintColor: '#5DA3C9',
     heroImage: '/images/categories/fitness.png',
     iconImage: '/images/categories/fitness-icon.png',
+    coverKeywords: 'Group training\nPickleball\nMobility clinics',
     landingIcon: {
       color: '#5da3c9',
       glyph: (
@@ -245,6 +252,7 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     tintColor: '#73AFBB',
     heroImage: '/images/categories/wellness.png',
     iconImage: '/images/categories/wellness-icon.png',
+    coverKeywords: 'Mindfulness walks\nBreathwork Yoga\nLongevity talks',
     landingIcon: {
       color: '#5eb8ca',
       glyph: (

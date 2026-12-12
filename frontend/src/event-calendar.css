@@ -147,6 +147,52 @@
   height: 152px;
 }
 
+.gather-cal-cover-banner {
+  height: 168px;
+  margin-top: 1.25rem;
+}
+
+.gather-cal-skeleton-divider {
+  border: 0;
+  border-top: 1px solid var(--cal-divider);
+  margin: 0 0 1.5rem;
+}
+
+.gather-cal-map-skeleton {
+  border-color: transparent;
+  background: transparent;
+}
+
+.gather-cal-map-shimmer {
+  min-height: 256px;
+}
+
+.gather-cal-minical-skeleton {
+  border: 1px solid var(--cal-border);
+  border-radius: 1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gather-cal-minical-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gather-cal-minical-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  gap: 0.45rem;
+}
+
+.gather-cal-error-box {
+  padding-top: 2rem;
+}
+
 .gather-cal-logo-row {
   --cal-logo-size: 6rem;
   --cal-logo-border: 6px;
@@ -299,6 +345,14 @@
   font-size: 1rem;
   line-height: 1.5;
   max-width: 780px;
+}
+
+.gather-cal-book-status {
+  margin: 0.25rem 0 0;
+  color: var(--cal-brand-text, #ffffff);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 /* ── Lower Two-Column Layout (aligned top & bottom edges) ── */
@@ -543,166 +597,6 @@
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.85);
 }
 
-/* ── Booking Dialog Modal ── */
-.gather-cal-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.gather-cal-modal {
-  width: 100%;
-  max-width: 360px;
-  border-radius: 16px;
-  background: #1b1b1f;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 20px;
-  color: #ffffff;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-}
-
-.gather-cal-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.gather-cal-modal-title {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--cal-text-secondary);
-}
-
-.gather-cal-modal-close {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--cal-text-secondary);
-  font-size: 1rem;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.gather-cal-modal-close:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-}
-
-.gather-cal-price-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.gather-cal-price {
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-.gather-cal-seats {
-  font-size: 0.8125rem;
-  color: var(--cal-text-tertiary);
-}
-
-.gather-cal-qty-row {
-  margin-top: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.gather-cal-stepper {
-  display: inline-flex;
-  align-items: center;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--cal-inset);
-  border: 1px solid var(--cal-border);
-  overflow: hidden;
-}
-
-.gather-cal-stepper-btn {
-  width: 36px;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--cal-text-secondary);
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.gather-cal-stepper-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-}
-
-.gather-cal-stepper-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.gather-cal-stepper-val {
-  min-width: 28px;
-  text-align: center;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-.gather-cal-total {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-.gather-cal-book-btn {
-  margin-top: 16px;
-  width: 100%;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--cal-pastel-bg);
-  color: var(--cal-pastel-ink) !important;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: filter 150ms ease, transform 150ms ease;
-}
-
-.gather-cal-book-btn:hover {
-  filter: brightness(1.05);
-}
-
-.gather-cal-book-btn:active {
-  transform: scale(0.99);
-}
-
 /* ── Responsive Breakpoints ── */
 @media (max-width: 820px) {
   .gather-cal-nav {
@@ -713,7 +607,8 @@
     display: none;
   }
 
-  .gather-cal-cover-spacer {
+  .gather-cal-cover-spacer,
+  .gather-cal-cover-banner {
     height: 92px;
   }
 

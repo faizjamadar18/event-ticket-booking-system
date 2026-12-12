@@ -178,6 +178,10 @@
   color: var(--cat-text);
 }
 
+.gather-cat-title-shimmer {
+  margin-bottom: 16px;
+}
+
 .gather-cat-meta {
   display: flex;
   flex-wrap: wrap;
@@ -243,7 +247,7 @@
   display: grid;
   place-items: center;
   text-transform: uppercase;
-  color: var(--cat-text-secondary);
+  color: var(--cat-text-tertiary);
   filter: none;
 }
 
@@ -323,6 +327,10 @@
 .gather-cat-event-card:hover {
   border-color: var(--cat-card-hover-border);
   background-color: rgba(255, 255, 255, 0.06);
+}
+
+.gather-cat-event-card.is-skeleton {
+  pointer-events: none;
 }
 
 .gather-cat-card-top {
@@ -595,7 +603,8 @@
     display: block;
   }
 
-  .gather-cat-title {
+  .gather-cat-title,
+  .gather-cat-title-shimmer {
     margin-bottom: 0.75rem;
   }
 

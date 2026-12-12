@@ -2,7 +2,6 @@ html:has(.gather-landing) {
   background-color: #151515;
   color: #ffffff;
   color-scheme: dark;
-  scroll-behavior: smooth;
 }
 
 body:has(.gather-landing) {
@@ -282,8 +281,13 @@ body:has(.gather-landing) {
   color: var(--g-text-primary);
 }
 
-/* Surface cards matching 1px hairline border over rgb(21,21,21) + 4% white fill */
+/* Surface cards matching 1px cursor-tracking border glow + subtle radial spotlight sheen */
 .gather-card {
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+  --glow-opacity: 0;
+  --glow-start: rgba(255, 255, 255, 0.78);
+  --glow-end: rgba(255, 255, 255, 0.78);
   position: relative;
   display: block;
   border-radius: 0.75rem;
@@ -291,7 +295,63 @@ body:has(.gather-landing) {
   padding: 1px;
   color: inherit;
   overflow: hidden;
-  transition: var(--g-transition);
+  transition: box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gather-card:focus-visible {
+  outline: 2px solid var(--g-card-border-hover);
+  outline-offset: 2px;
+}
+
+.gather-card-glow-wrap {
+  position: absolute;
+  top: -0.625rem;
+  bottom: -0.625rem;
+  left: -0.625rem;
+  right: -0.625rem;
+  opacity: var(--glow-opacity);
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: saturate(2);
+  pointer-events: none;
+  transform: translate(0);
+}
+
+.gather-card-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--glow-start), var(--glow-end));
+  -webkit-mask: radial-gradient(
+    6rem at calc(var(--mouse-x) + 0.625rem) calc(var(--mouse-y) + 0.625rem),
+    #fff,
+    transparent
+  );
+  mask: radial-gradient(
+    6rem at calc(var(--mouse-x) + 0.625rem) calc(var(--mouse-y) + 0.625rem),
+    #fff,
+    transparent
+  );
+  transform: translate(0);
+}
+
+.gather-card-backdrop,
+.gather-card-sheen {
+  position: absolute;
+  inset: 1px;
+  border-radius: calc(0.75rem - 1px);
+  pointer-events: none;
+}
+
+.gather-card-backdrop {
+  background-color: var(--g-bg);
+  background-image: linear-gradient(var(--g-card-fill), var(--g-card-fill));
+}
+
+.gather-card-sheen {
+  opacity: calc(var(--glow-opacity) * 0.1);
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: linear-gradient(to right, var(--glow-start), var(--glow-end));
+  -webkit-mask: radial-gradient(8rem at var(--mouse-x) var(--mouse-y), #fff, transparent);
+  mask: radial-gradient(8rem at var(--mouse-x) var(--mouse-y), #fff, transparent);
 }
 
 .gather-card-surface {
@@ -299,18 +359,12 @@ body:has(.gather-landing) {
   height: 100%;
   width: 100%;
   border-radius: calc(0.75rem - 1px);
-  background-color: var(--g-bg);
-  background-image: linear-gradient(var(--g-card-fill), var(--g-card-fill));
-  transition: background-image 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.gather-card:hover {
-  background-color: var(--g-card-border-hover);
-  box-shadow: 0 28px 17px rgba(0, 0, 0, 0.01), 0 12px 12px rgba(0, 0, 0, 0.02), 0 3px 7px rgba(0, 0, 0, 0.02);
-}
-
-.gather-card:hover .gather-card-surface {
-  background-image: linear-gradient(var(--g-card-hover-fill), var(--g-card-hover-fill));
+@media (hover: hover) {
+  .gather-card:hover {
+    box-shadow: 0 28px 17px rgba(0, 0, 0, 0.02), 0 12px 12px rgba(0, 0, 0, 0.03), 0 3px 7px rgba(0, 0, 0, 0.03);
+  }
 }
 
 /* Upcoming Major Events */
@@ -324,12 +378,22 @@ body:has(.gather-landing) {
   height: 100%;
 }
 
+.gather-major-shimmer-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem;
+  border-radius: 0.75rem;
+  background: var(--g-card-fill);
+  border: 1px solid var(--g-divider);
+}
+
 .gather-major-content {
   display: flex;
   flex-direction: column;
-  overflow-wrap: anywhere;
-  padding: 1rem 1rem 0.75rem;
+  gap: 0.75rem;
   height: 100%;
+  padding: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
 .gather-major-avatar {
@@ -351,20 +415,27 @@ body:has(.gather-landing) {
   display: block;
 }
 
-.gather-major-name {
-  margin-top: 0.75rem;
-  margin-bottom: 0.25rem;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--g-text-primary);
+/* Uniform text boxes keep every highlight card the same height */
+.gather-major-grid .event-summary .event-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-height: 2.64em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
-.gather-major-meta {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.3rem;
+.gather-major-grid .event-venue-row {
+  min-width: 0;
   color: var(--g-text-tertiary);
+}
+
+.gather-major-grid .event-venue-row span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Browse by Category (4 cols, 6.75rem height, icon + label only) */
@@ -531,6 +602,14 @@ body:has(.gather-landing) {
   gap: 1rem;
 }
 
+.gather-footer-landing .gather-footer-content {
+  align-items: center;
+}
+
+.gather-footer-landing .gather-footer-inner {
+  padding-bottom: 2rem;
+}
+
 .gather-footer-left {
   display: flex;
   align-items: center;
@@ -570,6 +649,14 @@ body:has(.gather-landing) {
   color: var(--g-text-primary);
 }
 
+.gather-footer-landing .gather-footer-links a {
+  color: var(--g-text-tertiary);
+}
+
+.gather-footer-landing .gather-footer-links a:hover {
+  color: var(--g-text-secondary);
+}
+
 .gather-footer-icons {
   display: flex;
   align-items: center;
@@ -595,27 +682,6 @@ body:has(.gather-landing) {
   width: 1rem;
   height: 1rem;
   display: block;
-}
-
-.gather-footer-secondary {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  padding: 0 0 1rem 0.5rem;
-  margin: 0;
-  font-size: 0.8125rem;
-}
-
-.gather-footer-secondary a {
-  display: inline-block;
-  padding: 0.5rem;
-  color: var(--g-text-tertiary);
-  white-space: nowrap;
-  transition: var(--g-transition);
-}
-
-.gather-footer-secondary a:hover {
-  color: var(--g-text-secondary);
 }
 
 /* Responsive Breakpoints matching reference measurements (1000 / 820 / 650 / 450) */
@@ -670,14 +736,6 @@ body:has(.gather-landing) {
 
   .gather-footer-links {
     margin-left: -0.5625rem;
-  }
-
-  .gather-footer-secondary {
-    padding-left: 0.5625rem;
-  }
-
-  .gather-footer-secondary a {
-    padding: 0.3125rem;
   }
 }
 
@@ -740,7 +798,6 @@ body:has(.gather-landing) {
   }
 
   .gather-major-card {
-    display: block;
     scroll-snap-align: start;
   }
 

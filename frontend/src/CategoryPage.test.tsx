@@ -17,6 +17,7 @@ const events = [
 function visit(path: string, status = 200) {
   window.history.replaceState(null, '', path)
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/auth/me') return new Response(null, { status: 401 })
     if (url !== '/api/public/events') throw new Error('Unexpected request: ' + url)
     return Response.json(events, { status })
   }))

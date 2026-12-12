@@ -1,11 +1,14 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useState, type CSSProperties } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { BookingDialog } from './BookingDialog'
 import {
   CityEventMap,
   MiniMonthCalendar,
 } from './components/CalendarSidebarWidgets'
+import { ShimmerBlock, ShimmerText } from './components/Shimmer'
 import { eventArtwork } from './data/majorEvents'
 import { eventDateRange, usePublicEvent, type PublicEvent } from './publicEvents'
+import { useSignedIn } from './useSignedIn'
 import './event-calendar.css'
 
 function formatNavClock(): string {
@@ -28,20 +31,138 @@ function formatNavClock(): string {
   }
 }
 
-function EventCalendarView({ event }: { event: PublicEvent }) {
-  const [bookingModalOpen, setBookingModalOpen] = useState(false)
-  const [ticketCount, setTicketCount] = useState(1)
+function EventCalendarNav({ clock, signedIn }: { clock: string; signedIn: boolean | null }) {
+  return (
+    <header className="gather-cal-nav">
+      <Link className="gather-cal-nav-brand" to="/" aria-label="Gather Home">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.1" />
+          <circle cx="12" cy="12" r="3.4" fill="currentColor" />
+        </svg>
+      </Link>
 
-  useEffect(() => {
-    if (!bookingModalOpen) return
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setBookingModalOpen(false)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [bookingModalOpen])
+      <div className="gather-cal-nav-right">
+        {clock && <span className="gather-cal-nav-clock">{clock}</span>}
+        <Link className="gather-cal-nav-link" to="/">
+          Discover Events
+        </Link>
+        {signedIn === true ? (
+          <Link className="gather-cal-nav-signin" to="/dashboard">
+            Dashboard
+          </Link>
+        ) : signedIn === false ? (
+          <Link className="gather-cal-nav-signin" to="/login">
+            Sign in
+          </Link>
+        ) : null}
+      </div>
+    </header>
+  )
+}
+
+function EventCalendarSkeleton({ clock, signedIn }: { clock: string; signedIn: boolean | null }) {
+  const skeletonTheme = {
+    '--cal-nav-wash': 'transparent',
+    '--cal-banner-wash': 'transparent',
+  } as CSSProperties
+
+  return (
+    <div className="gather-cal-page" style={skeletonTheme} aria-busy="true">
+      <span className="gather-sr-only" role="status">
+        Loading event…
+      </span>
+      <EventCalendarNav clock={clock} signedIn={signedIn} />
+
+      <section className="gather-cal-hero" aria-hidden="true">
+        <div className="gather-cal-container">
+          <div className="gather-cal-cover-banner gather-shimmer gather-shimmer-card" />
+
+          <div className="gather-cal-logo-row">
+            <div className="gather-cal-logo-frame">
+              <div className="gather-cal-logo-inner">
+                <ShimmerBlock width="100%" height="100%" radius="calc(1rem - var(--cal-logo-border))" />
+              </div>
+            </div>
+
+            <div className="gather-cal-header-actions">
+              <ShimmerBlock width="84px" height="38px" radius="14px" />
+            </div>
+          </div>
+
+          <div className="gather-cal-header-info">
+            <ShimmerText width="220px" fontSize="2.25rem" lineHeight={1.2} />
+
+            <div className="gather-cal-meta-row">
+              <div className="gather-cal-meta-item">
+                <ShimmerBlock width="16px" height="16px" shape="circle" />
+                <ShimmerText width="7.5rem" fontSize="0.9375rem" lineHeight={1.35} />
+              </div>
+              <div className="gather-cal-meta-item">
+                <ShimmerBlock width="16px" height="16px" shape="circle" />
+                <ShimmerText width="6.5rem" fontSize="0.9375rem" lineHeight={1.35} />
+              </div>
+            </div>
+
+            <ShimmerText width="56%" fontSize="1rem" lineHeight={1.5} />
+          </div>
+
+          <hr className="gather-cal-skeleton-divider" />
+        </div>
+      </section>
+
+      <main className="gather-cal-container" aria-hidden="true">
+        <div className="gather-cal-shell">
+          <div className="gather-cal-main">
+            <div className="gather-cal-facts">
+              {[0, 1].map((row) => (
+                <div className="gather-cal-fact-row" key={row}>
+                  <ShimmerBlock width="40px" height="40px" radius="10px" />
+                  <div className="gather-cal-fact-text">
+                    <ShimmerText width={row === 0 ? '11rem' : '9.5rem'} fontSize="0.9375rem" lineHeight={1.25} />
+                    <ShimmerText width={row === 0 ? '7.5rem' : '6rem'} fontSize="0.8125rem" lineHeight={1.25} />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="gather-cal-map-card gather-cal-map-skeleton">
+              <ShimmerBlock width="100%" height="100%" shape="card" className="gather-cal-map-shimmer" />
+            </div>
+          </div>
+
+          <aside className="gather-cal-sidebar">
+            <div className="gather-cal-minical-skeleton">
+              <div className="gather-cal-minical-head">
+                <ShimmerText width="5.5rem" fontSize="0.9375rem" lineHeight={1.3} />
+                <ShimmerBlock width="1rem" height="1rem" shape="circle" />
+              </div>
+              {[0, 1, 2, 3].map((week) => (
+                <div className="gather-cal-minical-week" key={week}>
+                  {[0, 1, 2, 3, 4, 5, 6].map((dayIndex) => (
+                    <ShimmerBlock key={dayIndex} width="1rem" height="1rem" shape="circle" />
+                  ))}
+                </div>
+              ))}
+              <div className="gather-cal-minical-week">
+                {[0, 1, 2].map((dayIndex) => (
+                  <ShimmerBlock key={dayIndex} width="1rem" height="1rem" shape="circle" />
+                ))}
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function EventCalendarView({ event, signedIn }: { event: PublicEvent; signedIn: boolean | null }) {
+  const navigate = useNavigate()
+  const [bookingModalOpen, setBookingModalOpen] = useState(false)
+  const [seatsAvailable, setSeatsAvailable] = useState(event.seatsAvailable)
+  const [bookingBusy, setBookingBusy] = useState(false)
+  const [bookingError, setBookingError] = useState('')
+  const [confirmation, setConfirmation] = useState('')
 
   const { accent, badge, cityMap } = eventArtwork(event.id)
   const themeVars = {
@@ -67,29 +188,39 @@ function EventCalendarView({ event }: { event: PublicEvent }) {
   const [venue, ...parts] = event.venue.split(', ')
   const address = parts.join(', ')
   const pin = { ...cityMap.pin, venue, district: address || event.category }
-  const soldOut = event.seatsAvailable === 0
-  const totalPrice = Number((ticketCount * event.ticketPrice).toFixed(2))
+  const soldOut = seatsAvailable === 0
+
+  async function bookTickets(tickets: number) {
+    if (bookingBusy || Date.now() >= Date.parse(event.startsAt)) return
+    setBookingBusy(true)
+    setBookingError('')
+    try {
+      const response = await fetch(`/api/events/${event.id}/book`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tickets }),
+      })
+      if (response.status === 401) {
+        navigate('/login', { replace: true })
+        return
+      }
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}))
+        throw new Error(body.error || 'Unable to book tickets')
+      }
+      setSeatsAvailable(previous => previous - tickets)
+      setConfirmation(`Booked ${tickets} ${tickets === 1 ? 'ticket' : 'tickets'} for ${event.name}.`)
+      setBookingModalOpen(false)
+    } catch (err) {
+      setBookingError(err instanceof Error ? err.message : 'Unable to book tickets')
+    } finally {
+      setBookingBusy(false)
+    }
+  }
 
   return (
     <div className="gather-cal-page" style={themeVars}>
-      <header className="gather-cal-nav">
-        <Link className="gather-cal-nav-brand" to="/" aria-label="Gather Home">
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.1" />
-            <circle cx="12" cy="12" r="3.4" fill="currentColor" />
-          </svg>
-        </Link>
-
-        <div className="gather-cal-nav-right">
-          {navClock && <span className="gather-cal-nav-clock">{navClock}</span>}
-          <Link className="gather-cal-nav-link" to="/">
-            Discover Events
-          </Link>
-          <Link className="gather-cal-nav-signin" to="/login">
-            Sign in
-          </Link>
-        </div>
-      </header>
+      <EventCalendarNav clock={navClock} signedIn={signedIn} />
 
       <section className="gather-cal-hero" aria-label={event.name}>
         <div className="gather-cal-fade" aria-hidden="true" />
@@ -161,6 +292,7 @@ function EventCalendarView({ event }: { event: PublicEvent }) {
             </div>
 
             {event.description && <p className="gather-cal-desc">{event.description}</p>}
+            {confirmation && <p className="gather-cal-book-status" role="status">{confirmation}</p>}
           </div>
         </div>
       </section>
@@ -215,79 +347,15 @@ function EventCalendarView({ event }: { event: PublicEvent }) {
       </main>
 
       {bookingModalOpen && (
-        <div
-          className="gather-cal-modal-backdrop"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setBookingModalOpen(false)
-            }
-          }}
-        >
-          <div
-            className="gather-cal-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="booking-dialog-heading"
-          >
-            <div className="gather-cal-modal-header">
-              <h2 id="booking-dialog-heading" className="gather-cal-modal-title">
-                {event.name}
-              </h2>
-              <button
-                type="button"
-                className="gather-cal-modal-close"
-                aria-label="Close booking dialog"
-                onClick={() => setBookingModalOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="gather-cal-price-row">
-              <span className="gather-cal-price">
-                {event.ticketPrice}
-              </span>
-              <span className="gather-cal-seats">
-                per ticket · {event.seatsAvailable} seats left
-              </span>
-            </div>
-
-            <div className="gather-cal-qty-row">
-              <div className="gather-cal-stepper" role="group" aria-label="Ticket quantity">
-                <button
-                  type="button"
-                  className="gather-cal-stepper-btn"
-                  aria-label="Decrease ticket quantity"
-                  disabled={ticketCount <= 1}
-                  onClick={() => setTicketCount((prev) => Math.max(1, prev - 1))}
-                >
-                  −
-                </button>
-                <span className="gather-cal-stepper-val">{ticketCount}</span>
-                <button
-                  type="button"
-                  className="gather-cal-stepper-btn"
-                  aria-label="Increase ticket quantity"
-                  disabled={ticketCount >= event.seatsAvailable}
-                  onClick={() =>
-                    setTicketCount((prev) => Math.min(event.seatsAvailable, prev + 1))
-                  }
-                >
-                  +
-                </button>
-              </div>
-
-              <span className="gather-cal-total">
-                {totalPrice} total
-              </span>
-            </div>
-
-            <Link className="gather-cal-book-btn" to="/login">
-              Sign in to book
-            </Link>
-          </div>
-        </div>
+        signedIn === true ? (
+          <BookingDialog
+            event={{ ...event, seatsAvailable }}
+            close={() => { if (!bookingBusy) setBookingModalOpen(false) }}
+            action={{ busy: bookingBusy, error: bookingError, onBook: bookTickets }}
+          />
+        ) : (
+          <BookingDialog event={event} close={() => setBookingModalOpen(false)} />
+        )
       )}
     </div>
   )
@@ -296,16 +364,19 @@ function EventCalendarView({ event }: { event: PublicEvent }) {
 export function EventCalendarPage() {
   const { slug } = useParams<{ slug: string }>()
   const { event, error } = usePublicEvent(slug)
+  const signedIn = useSignedIn()
   if (!event) {
+    if (!error) return <EventCalendarSkeleton clock={formatNavClock()} signedIn={signedIn} />
     return (
       <main className="gather-cal-page">
-        <div className="gather-cal-container">
-          <p role={error ? 'alert' : 'status'}>{error || 'Loading event…'}</p>
+        <EventCalendarNav clock={formatNavClock()} signedIn={signedIn} />
+        <div className="gather-cal-container gather-cal-error-box">
+          <p role="alert">{error}</p>
           <Link className="gather-cal-nav-link" to="/">Discover Events</Link>
         </div>
       </main>
     )
   }
 
-  return <EventCalendarView key={event.id} event={event} />
+  return <EventCalendarView key={event.id} event={event} signedIn={signedIn} />
 }

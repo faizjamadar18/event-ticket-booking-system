@@ -13,7 +13,7 @@ function visit(path: string, getBookings: () => Response, api: {
     }
     if (init?.method && init.method !== 'GET') throw new Error('Expected a GET request')
     if (url === '/api/auth/me') return Response.json({ email: 'guest@example.com', role: 'user' })
-    if (url === '/api/events') return api.getEvents?.() ?? Response.json([])
+    if (url === '/api/events' || url === '/api/public/events') return api.getEvents?.() ?? Response.json([])
     if (url === '/api/bookings/me') return getBookings()
     throw new Error('Unexpected request: ' + url)
   })
@@ -26,32 +26,27 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('opens My Bookings from the dashboard and shows confirmed and cancelled bookings', async () => {
+it('shows confirmed tickets and their value on the Events dashboard', async () => {
   visit('/dashboard', () => Response.json([
     {
       id: 'booking-1', event: { id: 'event-1', name: 'Jazz Quartet', startsAt: '2031-01-10T12:00:00Z' },
       tickets: 2, totalPrice: 25.5, bookedAt: '2030-12-10T12:00:00Z', status: 'confirmed',
     },
-    {
-      id: 'booking-2', event: { id: 'event-2', name: 'River Walk', startsAt: '2025-06-10T12:00:00Z' },
-      tickets: 1, totalPrice: 0, bookedAt: '2025-05-10T12:00:00Z', status: 'cancelled',
-    },
   ]))
 
-  fireEvent.click(await screen.findByRole('link', { name: /my bookings/i }))
-  expect(await screen.findByRole('heading', { name: /my bookings/i })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Events' })).toBeVisible()
   expect(await screen.findByText('Jazz Quartet')).toBeVisible()
-  expect(screen.getByText(/confirmed/i)).toBeVisible()
-  expect(screen.getByText(/25\.5/)).toBeVisible()
-  expect(screen.getByText(/\b2 tickets\b|tickets\D*2\b/i)).toBeVisible()
-  expect(screen.getByText('River Walk')).toBeVisible()
-  expect(screen.getByText(/cancelled/i)).toBeVisible()
+  expect(screen.getByText('Going')).toBeVisible()
+  const dialog = openCancellation('Jazz Quartet')
+  fireEvent.click(dialog.getByRole('button', increase))
+  expect(dialog.getByText('25.5 refund')).toBeVisible()
+  expect(screen.getByText('2 tickets')).toBeVisible()
 })
 
 it('shows an empty history when a signed-in user opens My Bookings directly', async () => {
   const getBookings = vi.fn(() => Response.json([]))
   visit('/my-bookings', getBookings)
-  expect(await screen.findByText(/no bookings|haven.t booked|no tickets/i)).toBeVisible()
+  expect(await screen.findByText('No upcoming bookings.')).toBeVisible()
   expect(getBookings).toHaveBeenCalled()
 })
 
@@ -76,7 +71,15 @@ function reservation(id: string, name: string, startsIn = 86_400_000, status = '
 }
 
 const cancelButton = { name: /^cancel$/i }
-const cancellationQuantity = { name: /ticket|quantity/i }
+const increase = { name: 'Increase ticket quantity' }
+const decrease = { name: 'Decrease ticket quantity' }
+const confirm = { name: 'Cancel booking' }
+
+function openCancellation(name: string) {
+  const card = within(screen.getByRole('article', { name }))
+  fireEvent.click(card.getByRole('button', cancelButton))
+  return within(screen.getByRole('dialog', { name }))
+}
 
 it('offers Cancel only on future confirmed bookings and removes it at the start time', async () => {
   vi.useFakeTimers()
@@ -89,14 +92,15 @@ it('offers Cancel only on future confirmed bookings and removes it at the start 
   await act(async () => { visit('/my-bookings', () => Response.json(bookings)) })
   const jazz = within(screen.getByRole('article', { name: 'Jazz Quartet' }))
   expect(jazz.getByRole('button', cancelButton)).toBeEnabled()
-  for (const name of ['River Walk', 'Drawing Club']) {
-    expect(within(screen.getByRole('article', { name })).queryByRole('button', cancelButton)).toBeNull()
-  }
+  expect(screen.queryByRole('article', { name: 'Drawing Club' })).toBeNull()
   await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
   expect(jazz.queryByRole('button', cancelButton)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Past' }))
+  expect(screen.getByRole('article', { name: 'River Walk' })).toBeVisible()
+  expect(screen.queryByRole('button', cancelButton)).toBeNull()
 })
 
-it('cancels the selected booking once and shows its restored seats on Upcoming events', async () => {
+it('cancels the selected booking once and shows its restored seats in Discover', async () => {
   const jazz = reservation('one', 'Jazz Quartet')
   const walk = reservation('two', 'River Walk')
   let cancelled = false
@@ -112,25 +116,21 @@ it('cancels the selected booking once and shows its restored seats on Upcoming e
     ticketPrice: 12.75, seatsAvailable: cancelled ? 2 : 0,
   }])
   visit('/dashboard', () => Response.json([walk, { ...jazz, status: cancelled ? 'cancelled' : 'confirmed' }]), { cancel, getEvents })
-  const soldOut = within(await screen.findByRole('article', { name: jazz.event.name }))
-  expect(soldOut.getByRole('button', { name: 'Book' })).toBeDisabled()
-  expect(soldOut.getByText('0 seats available')).toBeVisible()
-  fireEvent.click(screen.getByRole('link', { name: 'My Bookings' }))
-  const card = await screen.findByRole('article', { name: jazz.event.name })
-  const button = within(card).getByRole('button', cancelButton)
-  fireEvent.change(within(card).getByRole('spinbutton', cancellationQuantity), { target: { value: '2' } })
+  await screen.findByRole('article', { name: jazz.event.name })
+  const dialog = openCancellation(jazz.event.name)
+  const button = dialog.getByRole('button', confirm)
+  fireEvent.click(dialog.getByRole('button', increase))
   fireEvent.click(button)
+  expect(button).toBeDisabled()
   fireEvent.click(button)
   expect(cancel.mock.calls).toEqual([['/api/bookings/one/cancel', { tickets: 2 }]])
   await act(async () => { release() })
-  const updated = within(screen.getByRole('article', { name: jazz.event.name }))
-  expect(await updated.findByText(/^cancelled$/i)).toBeVisible()
-  expect(updated.queryByRole('button', cancelButton)).toBeNull()
-  expect(within(screen.getByRole('article', { name: walk.event.name })).getByText(/^confirmed$/i)).toBeVisible()
-  fireEvent.click(screen.getByRole('link', { name: 'Upcoming events' }))
+  expect(screen.queryByRole('article', { name: jazz.event.name })).toBeNull()
+  expect(within(screen.getByRole('article', { name: walk.event.name })).getByText('Going')).toBeVisible()
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Dashboard' })).getByRole('link', { name: 'Discover' }))
   const available = within(await screen.findByRole('article', { name: jazz.event.name }))
-  expect(available.getByText('2 seats available')).toBeVisible()
-  expect(available.getByRole('button', { name: 'Book' })).toBeEnabled()
+  fireEvent.click(available.getByRole('button', { name: 'Book' }))
+  expect(await screen.findByRole('dialog')).toHaveTextContent('2 seats left')
 })
 
 it('keeps the confirmed status and reports an error when the API rejects cancellation', async () => {
@@ -138,9 +138,10 @@ it('keeps the confirmed status and reports an error when the API rejects cancell
   visit('/my-bookings', () => Response.json([booking]), {
     cancel: () => Response.json({ error: 'This booking can no longer be cancelled' }, { status: 409 }),
   })
-  fireEvent.click(await screen.findByRole('button', cancelButton))
+  await screen.findByRole('article', { name: booking.event.name })
+  fireEvent.click(openCancellation(booking.event.name).getByRole('button', confirm))
   expect(await screen.findByRole('alert')).toBeVisible()
-  expect(within(screen.getByRole('article', { name: booking.event.name })).getByText(/^confirmed$/i)).toBeVisible()
+  expect(within(screen.getByRole('article', { name: booking.event.name })).getByText('Going')).toBeVisible()
 })
 
 it('keeps unselected tickets active on the same booking until the last ticket is cancelled', async () => {
@@ -157,30 +158,41 @@ it('keeps unselected tickets active on the same booking until the last ticket is
 
   const card = () => within(screen.getByRole('article', { name: booking.event.name }))
   await screen.findByRole('article', { name: booking.event.name })
-  fireEvent.change(card().getByRole('spinbutton', cancellationQuantity), { target: { value: '3' } })
-  await act(async () => { fireEvent.click(card().getByRole('button', cancelButton)) })
+  const dialog = openCancellation(booking.event.name)
+  fireEvent.click(dialog.getByRole('button', increase))
+  fireEvent.click(dialog.getByRole('button', increase))
+  await act(async () => { fireEvent.click(dialog.getByRole('button', confirm)) })
   expect(cancel).toHaveBeenNthCalledWith(1, '/api/bookings/one/cancel', { tickets: 3 })
-  expect(card().getByText(/\b1 (active |remaining )?ticket\b|(?:active|remaining) tickets?\D*1\b/i)).toBeVisible()
-  expect(card().getByText(/^confirmed$/i)).toBeVisible()
-  expect(within(screen.getByRole('article', { name: other.event.name })).getByText(/2 tickets/i)).toBeVisible()
-  const quantity = card().getByRole('spinbutton', cancellationQuantity)
-  fireEvent.change(quantity, { target: { value: '2' } })
-  fireEvent.click(card().getByRole('button', cancelButton))
-  expect(cancel).toHaveBeenCalledTimes(1)
-  fireEvent.change(quantity, { target: { value: '1' } })
-  await act(async () => { fireEvent.click(card().getByRole('button', cancelButton)) })
+  expect(card().getByText('1 ticket')).toBeVisible()
+  expect(card().getByText('Going')).toBeVisible()
+  expect(within(screen.getByRole('article', { name: other.event.name })).getByText('2 tickets')).toBeVisible()
+  const last = openCancellation(booking.event.name)
+  expect(last.getByRole('button', increase)).toBeDisabled()
+  await act(async () => { fireEvent.click(last.getByRole('button', confirm)) })
   expect(cancel).toHaveBeenNthCalledWith(2, '/api/bookings/one/cancel', { tickets: 1 })
-  expect(card().getByText(/^cancelled$/i)).toBeVisible()
-  expect(card().queryByRole('button', cancelButton)).toBeNull()
+  expect(screen.queryByRole('article', { name: booking.event.name })).toBeNull()
 })
 
-it.each(['', '0', '-1', '1.5', '3'])('prevents submitting an invalid cancellation quantity "%s"', async value => {
-  const booking = reservation('one', 'Jazz Quartet')
+it.each([1, 2, 3, 4, 5])('limits cancellation to whole quantities between one and %i active tickets', async remainingTickets => {
+  const booking = { ...reservation('one', 'Jazz Quartet'), tickets: 5, remainingTickets }
   const cancel = vi.fn(() => new Response(null, { status: 204 }))
   visit('/my-bookings', () => Response.json([booking]), { cancel })
-  const card = within(await screen.findByRole('article', { name: booking.event.name }))
-  fireEvent.change(card.getByRole('spinbutton', cancellationQuantity), { target: { value } })
-  fireEvent.click(card.getByRole('button', cancelButton))
+  await screen.findByRole('article', { name: booking.event.name })
+  const dialog = openCancellation(booking.event.name)
+  const quantity = dialog.getByRole('group', { name: 'Ticket quantity' })
+  const plus = dialog.getByRole('button', increase)
+  const minus = dialog.getByRole('button', decrease)
+  expect(minus).toBeDisabled()
+  fireEvent.click(minus)
+  expect(quantity).toHaveTextContent('1')
+  for (let n = 2; n <= remainingTickets; n++) {
+    fireEvent.click(plus)
+    expect(quantity).toHaveTextContent(String(n))
+  }
+  expect(plus).toBeDisabled()
+  fireEvent.click(plus)
+  expect(quantity).toHaveTextContent(String(remainingTickets))
+  fireEvent.click(dialog.getByRole('button', { name: 'Close cancel dialog' }))
   expect(cancel).not.toHaveBeenCalled()
-  expect(card.getByText(/^confirmed$/i)).toBeVisible()
+  expect(screen.getByText('Going')).toBeVisible()
 })

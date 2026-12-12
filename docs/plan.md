@@ -39,7 +39,11 @@ Throughout development, write meaningful tests first, make them pass, and refact
 - [x] Require and save start and end dates and times, a time zone, a description, a hero image and a venue selected through location search when creating or editing events. Use monthly calendars, 30-minute time slots and city names with GMT offsets. Disable past choices and require the end to follow the start.
 - [x] Require a category dropdown when creating or editing an event. Limit the form and API to Concert, Conference, Sports, Theatre, Tech, AI, Food & Drink, Arts & Culture, Fitness, Wellness, Games and Family.
 
-## 7. Verify and submit
+## 7. Refine the frontend experience
+
+- [x] Deliver a consistent, responsive interface across the landing page, authentication, event discovery, user and admin dashboards, event management and booking flows, with cohesive styling and clear interaction states.
+
+## 8. Verify and submit
 
 - [ ] Check the complete application on desktop and mobile, run the final test suite, and include its results in the test report.
 - [x] Document the project, local setup and run commands for both applications in the root README.

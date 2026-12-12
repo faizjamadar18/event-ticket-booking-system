@@ -32,7 +32,8 @@
 }
 
 .ridge-copy p { margin: 1rem auto .75rem; max-width: 31rem; color: var(--g-text-secondary); text-wrap: balance; }
-.ridge-register { color: var(--g-text-primary); font-size: .94rem; text-decoration: underline; text-underline-offset: .25em; }
+.ridge-register { color: #7c7c7c; font-size: .94rem; font-weight: 400; text-decoration: underline; text-underline-offset: .25em; transition: color 180ms ease; }
+.ridge-register:hover, .ridge-register:focus-visible { color: #fff; }
 
 .ridge-hero::after {
   content: "";

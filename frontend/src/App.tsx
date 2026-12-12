@@ -1,27 +1,92 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CategoryPage } from './CategoryPage'
 import { findCategoryBySlug } from './data/categories'
-import { Events } from './Events'
+import { GatherFooter } from './Discovery'
+import { CreateEvent, Events } from './Events'
 import { MyBookings } from './MyBookings'
 
 import { EventCalendarPage } from './EventCalendarPage'
+import { GatherEmblem } from './GatherEmblem'
 import { Landing } from './Landing'
+import { computeSkyGradient } from './skyGradient'
 
-function Brand() {
-  return <Link to="/" className="brand" aria-label="Gather home"><span aria-hidden="true">✳</span> Gather</Link>
+function ScrollToTopOnNavigate() {
+  const { pathname, hash } = useLocation()
+  const prevPathname = useRef(pathname)
+  useLayoutEffect(() => {
+    const onlyHashChange = prevPathname.current === pathname
+    prevPathname.current = pathname
+    const behavior: ScrollBehavior = onlyHashChange ? 'smooth' : 'instant'
+    if (hash && hash !== '#top') {
+      const target = document.getElementById(hash.slice(1))
+      if (target) {
+        target.scrollIntoView?.({ behavior })
+        return
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior })
+  }, [pathname, hash])
+  return null
 }
 
 function Header({ children }: { children: React.ReactNode }) {
-  return <header><Brand /><nav aria-label="Account">{children}</nav></header>
+  return <header className="account-header">
+    <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherEmblem /></Link>
+    <nav aria-label="Account">{children}</nav>
+  </header>
+}
+
+function AuthCardIcon({ register }: { register: boolean }) {
+  return (
+    <div className="auth-card-icon" aria-hidden="true">
+      {register ? (
+        <svg viewBox="0 0 36 36" fill="none">
+          <circle cx="15" cy="12" r="5" fill="currentColor" fillOpacity=".133" stroke="currentColor" strokeWidth="2" />
+          <path d="M6.5 28c0-4.2 3.8-7 8.5-7 3.4 0 6.3 1.4 7.7 3.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M27.5 14v7M24 17.5h7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 36 36" fill="none">
+          <path
+            d="M17.5 13.9C17.5 12.28 17.4 10.62 18.56 9.37c.56-.6 1.35-.96 2.95-1.67 2.19-.99 3.29-1.49 4.17-1.24 1.82.51 1.82 3.34 1.82 5.11v13.11c0 1.77.18 3.76-.98 5.22-.68.85-1.74 1.33-3.87 2.28-1.24.56-3.25 1.86-4.51.69-.64-.59-.64-1.73-.64-4.02V13.9Z"
+            fill="currentColor"
+            fillOpacity=".133"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+          <path
+            d="M17.5 30.71c-3.77 0-4.83 0-6-1.17S11.5 26.48 11.5 22.71V13.5c0-3.77 0-5.66 1.17-6.83s3.06-1.17 6.83-1.17 5.66 0 6.83 1.17c.57.57.86 1.32 1 2.48"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M2 18h11.5L9.21 13M13.5 18l-4.29 5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+    </div>
+  )
 }
 
 function AuthForm({ register }: { register: boolean }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const emailId = useId()
+  const passwordId = useId()
   const eventId = params.get('event')
   const selectedEvent = eventId && /^[a-f\d]{24}$/i.test(eventId) ? eventId : null
   const authQuery = selectedEvent ? `?event=${selectedEvent}` : ''
+  const demo = params.get('demo')
+  const demoEmail = register ? '' : demo === 'admin' ? 'admin@example.test' : demo === 'user' ? 'user@example.test' : ''
+  function demoPath(role: 'admin' | 'user') {
+    return `/login${authQuery}${selectedEvent ? '&' : '?'}demo=${role}`
+  }
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,24 +111,85 @@ function AuthForm({ register }: { register: boolean }) {
     } finally { setBusy(false) }
   }
 
-  return <>
-    <Header><Link to={(register ? '/login' : '/register') + authQuery}>{register ? 'Login' : 'Register'}</Link></Header>
-    <main className="panel">
-      <h1>{register ? 'Create an account' : 'Welcome back'}</h1>
-      <form onSubmit={submit} className="grid gap-5">
-        <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-        <label>Password<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required /></label>
-        {error && <p role="alert">{error}</p>}
-        <button className="pill" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Log in'}</button>
-      </form>
+  return <div className="gather-landing account-page auth-page">
+    <div className="auth-ambient-bg" aria-hidden="true" />
+    <Header>
+      <Link to="/">Discover Events</Link>
+      <Link to={(register ? '/login' : '/register') + authQuery}>{register ? 'Sign in' : 'Register'}</Link>
+    </Header>
+    <main className="auth-main">
+      <section className="auth-card" aria-labelledby="auth-card-heading">
+        <AuthCardIcon register={register} />
+        <div className="auth-card-header">
+          <h1 id="auth-card-heading">{register ? 'Create your account' : 'Welcome to Gather'}</h1>
+          <p>{register ? 'Enter your email and password below to get started.' : 'Please sign in or sign up below.'}</p>
+        </div>
+        <form key={demoEmail} onSubmit={submit} className="auth-form">
+          <div className="auth-field">
+            <label htmlFor={emailId}>Email</label>
+            <input
+              id={emailId}
+              defaultValue={demoEmail}
+              name="email"
+              type="email"
+              placeholder="you@email.com"
+              autoComplete="email"
+              required
+            />
+          </div>
+          <div className="auth-field">
+            <label htmlFor={passwordId}>Password</label>
+            <input
+              id={passwordId}
+              defaultValue={demoEmail ? 'GatherDemo2026!' : ''}
+              name="password"
+              type="password"
+              placeholder="••••••••"
+              autoComplete={register ? 'new-password' : 'current-password'}
+              required
+            />
+          </div>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button type="submit" className="auth-submit-btn" disabled={busy}>
+            {busy ? 'Please wait…' : register ? 'Create account' : 'Log in'}
+          </button>
+        </form>
+        <div className="auth-demo">
+          <p>Try a demo account</p>
+          <Link to={demoPath('admin')} onClick={() => setError('')}>As Admin</Link>
+          <span aria-hidden="true"> · </span>
+          <Link to={demoPath('user')} onClick={() => setError('')}>As User</Link>
+        </div>
+      </section>
     </main>
-  </>
+  </div>
 }
 
-function Dashboard({ bookings = false }: { bookings?: boolean }) {
+function formatNavClock(now = new Date()) {
+  const hh = String(now.getHours()).padStart(2, '0')
+  const mm = String(now.getMinutes()).padStart(2, '0')
+  const offsetMin = -now.getTimezoneOffset()
+  const sign = offsetMin >= 0 ? '+' : '-'
+  const abs = Math.abs(offsetMin)
+  const oh = Math.floor(abs / 60)
+  const om = abs % 60
+  const offset = om === 0 ? `GMT${sign}${oh}` : `GMT${sign}${oh}:${String(om).padStart(2, '0')}`
+  return `${hh}:${mm} ${offset}`
+}
+
+function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create' }) {
   const navigate = useNavigate()
   const [viewer, setViewer] = useState<{ role?: string } | null>(null)
   const [error, setError] = useState('')
+  const [clock, setClock] = useState(() => formatNavClock())
+  const [skyGradient, setSkyGradient] = useState(() => computeSkyGradient())
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setClock(formatNavClock())
+      setSkyGradient(computeSkyGradient())
+    }, 30_000)
+    return () => window.clearInterval(id)
+  }, [])
   useEffect(() => {
     let active = true
     async function check() {
@@ -90,17 +216,57 @@ function Dashboard({ bookings = false }: { bookings?: boolean }) {
       navigate('/', { replace: true })
     } catch { setError('Could not log out. Please try again.') }
   }
-  return <>
-    <Header>{viewer && <>
-      {bookings ? <Link to="/dashboard">Upcoming events</Link> : <Link to="/my-bookings">My Bookings</Link>}
-      <button onClick={logout}>Log out</button>
-    </>}</Header>
-    <main>
-      {viewer && (bookings ? <MyBookings /> : <Events admin={viewer.role === 'admin'} />)}
+  const admin = viewer?.role === 'admin'
+  if (viewer && !admin && (page === 'create' || page === 'manage')) {
+    return <Navigate to="/dashboard" replace />
+  }
+  return <div id="top" className="gather-landing account-page dashboard-page" data-page={page}>
+    <div className="dashboard-sky" style={{ background: skyGradient }} aria-hidden="true" />
+    <header className="dashboard-header">
+      <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherEmblem /></Link>
+      <div className="dashboard-header-main">
+        <nav aria-label="Dashboard">
+          <Link to="/dashboard" aria-label="Events" aria-current={page === 'events' ? 'page' : undefined}>
+            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v4a2 2 0 0 0 0 4v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 0 0-4V6a2 2 0 0 1 2-2ZM14 4v4m0 3v2m0 3v4"/></svg>
+            <span className="dashboard-nav-label">Events</span>
+          </Link>
+          <Link to="/dashboard/discover" aria-label="Discover" aria-current={page === 'discover' ? 'page' : undefined}>
+            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></svg>
+            <span className="dashboard-nav-label">Discover</span>
+          </Link>
+        </nav>
+        {viewer && <div className="dashboard-actions">
+          <span className="dashboard-clock" aria-hidden="true">{clock}</span>
+          {admin && <>
+            <Link to="/dashboard/create" className="dashboard-create-link" aria-current={page === 'create' ? 'page' : undefined}>
+              <span className="dashboard-action-full">Create Event</span>
+              <span className="dashboard-action-short">Create</span>
+            </Link>
+            <Link to="/dashboard/manage" aria-current={page === 'manage' ? 'page' : undefined}>
+              <span className="dashboard-action-full">Manage events</span>
+              <span className="dashboard-action-short">Manage</span>
+            </Link>
+          </>}
+          <button type="button" className="dashboard-logout" onClick={logout} aria-label="Log out" title="Log out">
+            <svg className="dashboard-logout-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/>
+              <path d="M4 12h9"/>
+              <path d="M9 8l4 4-4 4"/>
+            </svg>
+            <span className="dashboard-logout-label">Log out</span>
+          </button>
+        </div>}
+      </div>
+    </header>
+    <main className="account-main gather-container">
+      {viewer && page === 'events' && <MyBookings />}
+      {viewer && page === 'create' && <CreateEvent />}
+      {viewer && (page === 'discover' || page === 'manage') && <Events key={page} manage={page === 'manage'} />}
       {!viewer && !error && <p role="status">Checking your session…</p>}
       {error && <p role="alert">{error}</p>}
     </main>
-  </>
+    <GatherFooter dashboard />
+  </div>
 }
 
 function SlugRoute() {
@@ -110,13 +276,19 @@ function SlugRoute() {
 }
 
 export function App() {
-  return <BrowserRouter><Routes>
-    <Route path="/" element={<Landing />} />
-    <Route path="/login" element={<AuthForm key="login" register={false} />} />
-    <Route path="/register" element={<AuthForm key="register" register />} />
-    <Route path="/dashboard" element={<Dashboard />} />
-    <Route path="/my-bookings" element={<Dashboard bookings />} />
-    <Route path="/:slug" element={<SlugRoute />} />
-    <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes></BrowserRouter>
+  return <BrowserRouter>
+    <ScrollToTopOnNavigate />
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<AuthForm key="login" register={false} />} />
+      <Route path="/register" element={<AuthForm key="register" register />} />
+      <Route path="/dashboard" element={<Dashboard page="events" />} />
+      <Route path="/my-bookings" element={<Dashboard page="events" />} />
+      <Route path="/dashboard/discover" element={<Dashboard page="discover" />} />
+      <Route path="/dashboard/manage" element={<Dashboard page="manage" />} />
+      <Route path="/dashboard/create" element={<Dashboard page="create" />} />
+      <Route path="/:slug" element={<SlugRoute />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  </BrowserRouter>
 }

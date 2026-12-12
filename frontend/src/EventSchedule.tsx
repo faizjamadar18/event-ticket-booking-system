@@ -75,8 +75,8 @@ function Calendar({ date, minimum, select }: { date: string; minimum: string; se
   </>
 }
 
-function Picker({ label, value, children }: {
-  label: string; value: string; children: (close: () => void) => ReactNode
+function Picker({ label, value, display, children }: {
+  label: string; value: string; display?: ReactNode; children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -95,16 +95,17 @@ function Picker({ label, value, children }: {
   return <div className="schedule-picker" onKeyDown={e => { if (open && e.key === 'Escape') close() }}
     onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
     <button ref={trigger} type="button" aria-expanded={open} aria-label={label + ' ' + value}
-      onClick={() => setOpen(!open)}>{value}</button>
+      onClick={() => setOpen(!open)}>{display ?? value}</button>
     {open && <div className="schedule-menu">{children(close)}</div>}
   </div>
 }
 
-function ScheduleRow({ label, zone, value, minimum, change }: {
-  label: string; zone: Zone; value: LocalTime; minimum: number; change: (value: LocalTime) => void
+function ScheduleRow({ label, kind, zone, value, minimum, change }: {
+  label: string; kind: 'start' | 'end'; zone: Zone; value: LocalTime; minimum: number; change: (value: LocalTime) => void
 }) {
   const firstDate = localTime(zone, minimum).date
-  return <div>
+  return <div className="schedule-row" data-kind={kind}>
+    <span className="schedule-marker" aria-hidden="true" />
     <strong>{label}</strong>
     <div className="schedule-pair">
       <Picker label={label + ' date'} value={dateLabel(value.date)}>
@@ -140,26 +141,37 @@ export function EventSchedule({ current }: { current?: { startsAt: string; endsA
   const startsAt = toInstant(zone, start, current?.startsAt)
   const endsAt = toInstant(zone, end, current?.endsAt)
   const earliestEnd = startsAt > now ? startsAt : now
-  const zoneLabel = (item: Zone) => {
+  const zoneOffset = (item: Zone) => {
     const instant = toInstant(item, { date: start.date, time: start.time || '12:00' })
-    return 'GMT' + offset(item, Number.isFinite(instant) ? instant : now) + ' · ' + item.city
+    return 'GMT' + offset(item, Number.isFinite(instant) ? instant : now)
   }
+  const zoneLabel = (item: Zone) => zoneOffset(item) + ' · ' + item.city
 
   return <div className="event-schedule">
     <input type="hidden" name="startsAt" value={startsAt > now ? new Date(startsAt).toISOString() : ''} />
     <input type="hidden" name="endsAt" value={endsAt > earliestEnd ? new Date(endsAt).toISOString() : ''} />
     <input type="hidden" name="timeZone" value={zone.id} />
-    <ScheduleRow label="Start" zone={zone} minimum={now} value={start} change={value => {
-      setStart(value)
-      if (value.date > end.date) setEnd({ ...end, date: value.date })
-    }} />
-    <ScheduleRow label="End" zone={zone} minimum={earliestEnd} value={end} change={setEnd} />
-    <div>
-      <strong>Time zone</strong>
-      <Picker label="Time zone" value={zoneLabel(zone)}>
-        {close => zones.map(item => <button type="button" key={item.id} aria-pressed={zone.id === item.id}
-          onClick={() => { setZone(item); close() }}>{zoneLabel(item)}</button>)}
-      </Picker>
+    <div className="schedule-stack">
+      <ScheduleRow label="Start" kind="start" zone={zone} minimum={now} value={start} change={value => {
+        setStart(value)
+        if (value.date > end.date) setEnd({ ...end, date: value.date })
+      }} />
+      <ScheduleRow label="End" kind="end" zone={zone} minimum={earliestEnd} value={end} change={setEnd} />
+      <div className="schedule-zone">
+        <strong className="sr-only">Time zone</strong>
+        <Picker label="Time zone" value={zoneLabel(zone)} display={
+          <span className="tz-tile">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+            </svg>
+            <span className="tz-offset">{zoneOffset(zone)}</span>
+            <span className="tz-city">{zone.city}</span>
+          </span>
+        }>
+          {close => zones.map(item => <button type="button" key={item.id} aria-pressed={zone.id === item.id}
+            onClick={() => { setZone(item); close() }}>{zoneLabel(item)}</button>)}
+        </Picker>
+      </div>
     </div>
   </div>
 }
