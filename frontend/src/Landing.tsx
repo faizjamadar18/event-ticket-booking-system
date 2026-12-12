@@ -2,11 +2,11 @@ import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ClosingMatrix } from './components/ClosingMatrix'
 import { FilmRidgeGalleryHero } from './components/ui/film-ridge-gallery-hero'
+import { EVENT_CATEGORIES } from './data/categories'
 import { eventDateRange, usePublicEvents } from './publicEvents'
 import './landing.css'
 
 interface CategoryItem {
-  name: string
   color: string
   glyph: ReactNode
 }
@@ -26,9 +26,8 @@ function GatherEmblem({ size = 20 }: { size?: number }) {
   )
 }
 
-const CATEGORIES: CategoryItem[] = [
-  {
-    name: 'Family',
+const categoryIcons: Record<string, CategoryItem> = {
+  'Family': {
     color: '#b975da',
     glyph: (
       <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
@@ -49,25 +48,7 @@ const CATEGORIES: CategoryItem[] = [
       </svg>
     ),
   },
-  {
-    name: 'Books',
-    color: '#eab308',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <path
-          d="M20 13.5C17 11.4 12.6 11 9 12.2V29C12.6 27.8 17 28.2 20 30.2C23 28.2 27.4 27.8 31 29V12.2C27.4 11 23 11.4 20 13.5Z"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <path d="M20 13.5V30.2M12.5 16.8H16.5M12.5 21H16.5M23.5 16.8H27.5M23.5 21H27.5" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Games',
+  'Games': {
     color: '#d97706',
     glyph: (
       <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
@@ -86,8 +67,7 @@ const CATEGORIES: CategoryItem[] = [
       </svg>
     ),
   },
-  {
-    name: 'Tech',
+  'Tech': {
     color: '#6b8bf5',
     glyph: (
       <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
@@ -107,8 +87,7 @@ const CATEGORIES: CategoryItem[] = [
       </svg>
     ),
   },
-  {
-    name: 'Food & Drink',
+  'Food & Drink': {
     color: '#e59238',
     glyph: (
       <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
@@ -125,8 +104,7 @@ const CATEGORIES: CategoryItem[] = [
       </svg>
     ),
   },
-  {
-    name: 'AI',
+  'AI': {
     color: '#ea5f9e',
     glyph: (
       <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
@@ -151,25 +129,7 @@ const CATEGORIES: CategoryItem[] = [
       </svg>
     ),
   },
-  {
-    name: 'Running',
-    color: '#84a83b',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <circle cx="20" cy="20" r="11.2" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.75" />
-        <circle cx="23" cy="14" r="1.55" fill="currentColor" />
-        <path
-          d="M15.2 19L19.4 17.6L21.8 21.4L26 20.6M20 19.4L17 26M21.8 21.4L23.5 27.4"
-          stroke="currentColor"
-          strokeWidth="1.65"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    ),
-  },
-  {
-    name: 'Arts & Culture',
+  'Arts & Culture': {
     color: '#b4ae34',
     glyph: (
       <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
@@ -187,23 +147,7 @@ const CATEGORIES: CategoryItem[] = [
       </svg>
     ),
   },
-  {
-    name: 'Climate',
-    color: '#4da346',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <circle cx="20" cy="20" r="11.2" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.75" />
-        <path
-          d="M13 13.5C15.5 15 16 17.8 14.4 20.5C13.2 22.8 14.8 26 16.5 27.8M23.5 11.2C22.6 14 24.6 16.2 26.8 17C28.5 17.6 29.5 19.4 28.8 22.6C28.2 25.2 26 26.8 23.8 26.4"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
-  },
-  {
-    name: 'Fitness',
+  'Fitness': {
     color: '#5da3c9',
     glyph: (
       <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
@@ -219,8 +163,7 @@ const CATEGORIES: CategoryItem[] = [
       </svg>
     ),
   },
-  {
-    name: 'Wellness',
+  'Wellness': {
     color: '#5eb8ca',
     glyph: (
       <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
@@ -244,23 +187,7 @@ const CATEGORIES: CategoryItem[] = [
       </svg>
     ),
   },
-  {
-    name: 'Crypto',
-    color: '#9880ea',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <circle cx="20" cy="20" r="11.2" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.75" />
-        <path
-          d="M17.2 14.8V25.2M17.2 14.8H21C22.5 14.8 23.6 15.8 23.6 17.3C23.6 18.7 22.5 19.8 21 19.8H17.2M17.2 19.8H21.5C23.2 19.8 24.4 20.9 24.4 22.5C24.4 24.1 23.2 25.2 21.5 25.2H17.2M19 12.8V14.8M21.8 12.8V14.8M19 25.2V27.2M21.8 25.2V27.2"
-          stroke="currentColor"
-          strokeWidth="1.55"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    ),
-  },
-]
+}
 
 export function Landing() {
   const { events, error } = usePublicEvents()
@@ -325,12 +252,16 @@ export function Landing() {
               </h2>
 
               <div className="gather-category-grid">
-                {CATEGORIES.map((category) => (
-                  <Link key={category.name} className="gather-card gather-category-card" to="/login">
+                {EVENT_CATEGORIES.map((category) => (
+                  <Link
+                    key={category.name}
+                    className="gather-card gather-category-card"
+                    to={`/${category.slug}`}
+                  >
                     <div className="gather-card-surface">
                       <div className="gather-category-content">
-                        <div className="gather-category-icon" style={{ color: category.color }}>
-                          {category.glyph}
+                        <div className="gather-category-icon" style={{ color: categoryIcons[category.name]?.color }}>
+                          {categoryIcons[category.name]?.glyph ?? <img src={category.iconImage} alt="" />}
                         </div>
                         <div className="gather-category-name">{category.name}</div>
                       </div>

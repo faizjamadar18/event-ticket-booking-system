@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { CategoryPage } from './CategoryPage'
+import { findCategoryBySlug } from './data/categories'
 import { Events } from './Events'
 import { MyBookings } from './MyBookings'
 
@@ -101,6 +103,12 @@ function Dashboard({ bookings = false }: { bookings?: boolean }) {
   </>
 }
 
+function SlugRoute() {
+  const { slug } = useParams<{ slug: string }>()
+  const category = findCategoryBySlug(slug)
+  return category ? <CategoryPage category={category} /> : <EventCalendarPage />
+}
+
 export function App() {
   return <BrowserRouter><Routes>
     <Route path="/" element={<Landing />} />
@@ -108,7 +116,7 @@ export function App() {
     <Route path="/register" element={<AuthForm key="register" register />} />
     <Route path="/dashboard" element={<Dashboard />} />
     <Route path="/my-bookings" element={<Dashboard bookings />} />
-    <Route path="/:slug" element={<EventCalendarPage />} />
+    <Route path="/:slug" element={<SlugRoute />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></BrowserRouter>
 }
