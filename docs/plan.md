@@ -37,7 +37,7 @@ Throughout development, write meaningful tests first, make them pass, and refact
 ## 6. Extend the event form
 
 - [x] Require and save start and end dates and times, a time zone, a description, a hero image and a venue selected through location search when creating or editing events. Use monthly calendars, 30-minute time slots and city names with GMT offsets. Disable past choices and require the end to follow the start.
-- [ ] Require a category dropdown when creating or editing an event. Limit the form and API to Concert, Conference, Sports, Theatre, Tech, AI, Food & Drink, Arts & Culture, Fitness, Wellness, Games and Family.
+- [x] Require a category dropdown when creating or editing an event. Limit the form and API to Concert, Conference, Sports, Theatre, Tech, AI, Food & Drink, Arts & Culture, Fitness, Wellness, Games and Family.
 
 ## 7. Verify and submit
 

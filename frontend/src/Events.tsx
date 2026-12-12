@@ -7,6 +7,11 @@ import { EventImage } from './EventImage'
 import type { PublicEvent } from './publicEvents'
 import './event-editor.css'
 
+const eventCategories = [
+  'Concert', 'Conference', 'Sports', 'Theatre', 'Tech', 'AI', 'Food & Drink',
+  'Arts & Culture', 'Fitness', 'Wellness', 'Games', 'Family',
+]
+
 type EventData = PublicEvent & { eventCode: string }
 type Action =
   | { kind: 'create' }
@@ -139,7 +144,12 @@ function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => 
           <div className="editor-info">
             <label>Event name<input name="name" defaultValue={current?.name} required /></label>
             <label>Event code<input name="eventCode" defaultValue={current?.eventCode} required /></label>
-            <label>Category<input name="category" defaultValue={current?.category} required /></label>
+            <label>Category
+              <select name="category" required defaultValue={current && eventCategories.includes(current.category) ? current.category : ''}>
+                <option value="" disabled>Select a category</option>
+                {eventCategories.map(category => <option key={category} value={category}>{category}</option>)}
+              </select>
+            </label>
             <EventSchedule current={current} />
             <EventVenue initialVenue={current?.venue} />
             <label>Description<textarea name="description" rows={4} defaultValue={current?.description} required /></label>

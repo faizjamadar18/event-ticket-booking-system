@@ -9,6 +9,10 @@ function publicEvent<T extends { _id: Types.ObjectId; bookings?: unknown }>({ _i
 }
 class InvalidInput extends Error {}
 
+const eventCategories = new Set([
+  'Concert', 'Conference', 'Sports', 'Theatre', 'Tech', 'AI',
+  'Food & Drink', 'Arts & Culture', 'Fitness', 'Wellness', 'Games', 'Family',
+])
 const eventTimeZones = new Set([
   'America/Los_Angeles', 'America/Chicago', 'America/Toronto', 'America/New_York',
   'America/Sao_Paulo', 'Europe/London', 'Europe/Madrid', 'Europe/Paris',
@@ -44,6 +48,8 @@ function fields(body: Partial<EventFields> = {}): EventFields {
   if (typeof seatsAvailable !== 'number' || !Number.isSafeInteger(seatsAvailable) || seatsAvailable < 0) {
     throw new InvalidInput('Available seats must be a nonnegative whole number')
   }
+  const category = requiredText(body.category, 'category')
+  if (!eventCategories.has(category)) throw new InvalidInput('Choose a supported event category')
   const timeZone = requiredText(body.timeZone, 'time zone')
   if (!eventTimeZones.has(timeZone)) throw new InvalidInput('Choose a supported time zone')
   const startsAt = dateValue(body.startsAt, 'start time')
@@ -60,7 +66,7 @@ function fields(body: Partial<EventFields> = {}): EventFields {
   return {
     eventCode: requiredText(body.eventCode, 'event code').toUpperCase(),
     name: requiredText(body.name, 'name'), venue: requiredText(body.venue, 'venue'),
-    category: requiredText(body.category, 'category'), description: requiredText(body.description, 'description'),
+    category, description: requiredText(body.description, 'description'),
     startsAt, endsAt, timeZone, image,
     ticketPrice, seatsAvailable,
   }

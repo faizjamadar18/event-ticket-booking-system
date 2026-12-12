@@ -12,7 +12,7 @@ const calendar = [
     description: 'A local quartet plays two open-air sets of jazz standards and original compositions. Doors open 30 minutes before the first set.',
   },
   {
-    code: 'PRINT', name: 'Linocut Printmaking Studio', category: 'Workshop', venue: 'Paper House, Mumbai',
+    code: 'PRINT', name: 'Linocut Printmaking Studio', category: 'Arts & Culture', venue: 'Paper House, Mumbai',
     day: 6, hour: 5, minutes: 180, ticketPrice: 750, seatsAvailable: 2, image: '/images/hero/talk.jpg',
     description: 'Sketch a design, carve a linoleum block and print your own set of postcards. All tools, paper and inks are included.',
   },
@@ -32,7 +32,7 @@ const calendar = [
     description: 'Join practising engineers for talks on testing and software design followed by afternoon pair programming sessions. Bring a laptop.',
   },
   {
-    code: 'WALK', name: 'Old City Architecture Walk', category: 'Walking tour', venue: 'Teen Darwaza, Ahmedabad',
+    code: 'WALK', name: 'Old City Architecture Walk', category: 'Arts & Culture', venue: 'Teen Darwaza, Ahmedabad',
     day: 23, hour: 2, minutes: 120, ticketPrice: 200, seatsAvailable: 16, image: '/images/hero/festival.jpg',
     description: 'Start at Teen Darwaza and follow a local architect through the old city to see carved timber homes, bird feeders and hidden courtyards.',
   },
