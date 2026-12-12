@@ -70,6 +70,7 @@ html:has(.dashboard-page) {
 }
 
 .dashboard-page .dashboard-header .gather-brand-logo {
+  box-sizing: content-box;
   display: inline-flex;
   align-items: center;
   margin: 0 -4px;
