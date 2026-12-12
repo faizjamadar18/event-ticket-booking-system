@@ -11,7 +11,8 @@ const admin = request.agent(app)
 const guest = request.agent(app)
 const jazz = {
   eventCode: 'JAZZ-1', name: 'Courtyard Jazz', venue: 'North Hall', category: 'Music',
-  startsAt: '2090-06-01T19:30:00.000Z', ticketPrice: 25, seatsAvailable: 40,
+  startsAt: '2090-06-01T19:30:00.000Z', endsAt: '2090-06-01T21:00:00.000Z', timeZone: 'Europe/London',
+  description: 'An evening of live jazz.', image: '/images/hero/concert.jpg', ticketPrice: 25, seatsAvailable: 40,
 }
 
 beforeAll(async () => {
@@ -55,12 +56,50 @@ it('restricts management to admins and validates edits before changing an event'
   await admin.delete(url).expect(404)
 })
 
+it('persists the selected venue, description, hero image and zoned schedule across edits', async () => {
+  const created = await admin.post('/api/events').send(jazz).expect(201)
+  const { id } = created.body
+  expect(created.body).toMatchObject(jazz)
+  const edited = {
+    ...jazz, venue: 'Victoria Memorial, Kolkata, India', description: 'Outdoor jazz at sunset.',
+    image: '/images/hero/festival.jpg', timeZone: 'Asia/Kolkata',
+    startsAt: '2090-06-03T23:30:00+05:30', endsAt: '2090-06-04T00:30:00+05:30',
+  }
+  const expected = { ...edited, id, startsAt: '2090-06-03T18:00:00.000Z', endsAt: '2090-06-03T19:00:00.000Z' }
+  const updated = await admin.put('/api/events/' + id).send(edited).expect(200)
+  expect(updated.body).toMatchObject(expected)
+  expect((await guest.get('/api/events').expect(200)).body).toContainEqual(expected)
+})
+
+it.each(['startsAt', 'endsAt', 'timeZone', 'description', 'image', 'venue'])('requires %s on creation', async field => {
+  const invalid = { ...jazz, [field]: undefined }
+  await admin.post('/api/events').send(invalid).expect(400)
+  await guest.get('/api/events').expect(200, [])
+})
+
+it.each([
+  ['a past start', { startsAt: '2001-01-01T00:00:00Z' }],
+  ['an impossible end date', { endsAt: '2090-06-31T20:00:00Z' }],
+  ['an end without a time', { endsAt: '2090-06-02' }],
+  ['an end at the start', { endsAt: jazz.startsAt }],
+  ['an end before the start', { endsAt: '2090-06-01T19:00:00Z' }],
+  ['an unsupported time zone', { timeZone: 'Europe/Berlin' }],
+  ['a blank description', { description: '   ' }],
+  ['a non-gallery image', { image: '/images/hero/other.jpg' }],
+  ['a blank venue', { venue: '   ' }],
+])('rejects %s without overwriting the event', async (_reason, changes) => {
+  const created = await admin.post('/api/events').send(jazz).expect(201)
+  await admin.put('/api/events/' + created.body.id).send({ ...jazz, ...changes }).expect(400)
+  await guest.get('/api/events').expect(200, [created.body])
+})
+
 it('filters upcoming events by literal text, inclusive dates and prices', async () => {
   for (const event of [
     jazz,
-    { ...jazz, eventCode: 'LATE', name: 'Late Night', startsAt: '2091-01-01T00:00:00Z', ticketPrice: 0 },
-    { ...jazz, eventCode: 'OLD', startsAt: '2001-01-01T00:00:00Z' },
+    { ...jazz, eventCode: 'LATE', name: 'Late Night', startsAt: '2091-01-01T00:00:00Z', endsAt: '2091-01-01T01:00:00Z', ticketPrice: 0 },
   ]) await admin.post('/api/events').send(event).expect(201)
+  const pastEvent = { ...jazz, eventCode: 'OLD', startsAt: '2001-01-01T00:00:00Z', endsAt: '2001-01-01T01:00:00Z' }
+  await Event.create(pastEvent)
   expect((await guest.get('/api/events')).body.map((e: {eventCode:string}) => e.eventCode)).toEqual(['JAZZ-1', 'LATE'])
   expect((await admin.get('/api/events?scope=all')).body).toHaveLength(3)
   const search = '/api/events/search'

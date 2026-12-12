@@ -34,7 +34,11 @@ Throughout development, write meaningful tests first, make them pass, and refact
 - [x] Restore the selected number of seats and keep the remaining tickets confirmed under the same booking ID. Mark the booking cancelled when its final active ticket is cancelled.
 - [x] Let the owner choose how many tickets to cancel on eligible bookings and show the updated active count, status and availability.
 
-## 6. Verify and submit
+## 6. Extend the event form
+
+- [ ] Require and save start and end dates and times, a time zone, a description, a hero image and a venue selected through location search when creating or editing events. Use monthly calendars, 30-minute time slots and city names with GMT offsets. Disable past choices and require the end to follow the start.
+
+## 7. Verify and submit
 
 - [ ] Check the complete application on desktop and mobile, run the final test suite, and include its results in the test report.
 - [x] Document the project, local setup and run commands for both applications in the root README.
