@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-A Luma-inspired event discovery and ticket booking project for the Incubyte TDD kata. The planned experience lets attendees find upcoming events, book tickets and manage bookings. Admins manage events and seat availability.
+Gather is a full-stack event discovery and ticket booking platform built for the Incubyte TDD kata. Attendees can discover upcoming events, book tickets and manage their bookings, while administrators manage events and seat availability.
 
 ## Repository setup
 
