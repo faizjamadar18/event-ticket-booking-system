@@ -16,6 +16,7 @@ export function Landing() {
   const { events, error } = usePublicEvents(8)
   const closingRef = useRef<HTMLDivElement>(null)
   const signedIn = useSignedIn()
+  const registerTo = signedIn ? '/dashboard' : '/register'
 
   const accountLink = signedIn ? { to: '/dashboard', children: 'Dashboard' } : { to: '/login', children: 'Sign in' }
 
@@ -34,7 +35,7 @@ export function Landing() {
       </header>
 
       <main id="main-content">
-        <FilmRidgeGalleryHero />
+        <FilmRidgeGalleryHero registerTo={registerTo} />
 
         <div id="discover" className="gather-discover">
           <div className="gather-container">
@@ -103,7 +104,7 @@ export function Landing() {
           <h2 id="gather-cta-heading">Your next unforgettable memory awaits.</h2>
 
           <div className="gather-cta-buttons">
-            <Link className="gather-cta-outline" to="/register">
+            <Link className="gather-cta-outline" to={registerTo}>
               Register
             </Link>
             <a className="gather-cta-light" href="#discover">

@@ -10,6 +10,7 @@ import { EventCalendarPage } from './EventCalendarPage'
 import { GatherEmblem } from './GatherEmblem'
 import { Landing } from './Landing'
 import { computeSkyGradient } from './skyGradient'
+import { useSessionStatus } from './useSignedIn'
 
 function ScrollToTopOnNavigate() {
   const { pathname, hash } = useLocation()
@@ -72,6 +73,14 @@ function AuthCardIcon({ register }: { register: boolean }) {
       )}
     </div>
   )
+}
+
+function GuestPage({ register }: { register: boolean }) {
+  const status = useSessionStatus()
+  if (status === 'authenticated') return <Navigate to="/dashboard" replace />
+  if (status === 'checking') return <p role="status">Checking your session…</p>
+  if (status === 'error') return <p role="alert">Unable to verify your session. Refresh to try again.</p>
+  return <AuthForm register={register} />
 }
 
 function AuthForm({ register }: { register: boolean }) {
@@ -291,8 +300,8 @@ export function App() {
     <ScrollToTopOnNavigate />
     <Routes>
       <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<AuthForm key="login" register={false} />} />
-      <Route path="/register" element={<AuthForm key="register" register />} />
+      <Route path="/login" element={<GuestPage key="login" register={false} />} />
+      <Route path="/register" element={<GuestPage key="register" register />} />
       <Route path="/dashboard" element={<Dashboard page="events" />} />
       <Route path="/my-bookings" element={<Dashboard page="events" />} />
       <Route path="/dashboard/discover" element={<Dashboard page="discover" />} />

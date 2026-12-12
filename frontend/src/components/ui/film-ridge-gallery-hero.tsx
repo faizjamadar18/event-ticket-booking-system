@@ -123,7 +123,7 @@ type Sim = {
   written: string[]
 }
 
-export function FilmRidgeGalleryHero() {
+export function FilmRidgeGalleryHero({ registerTo }: { registerTo: string }) {
   const rootRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -358,7 +358,7 @@ export function FilmRidgeGalleryHero() {
       <div className="ridge-copy">
         <h1 id="ridge-title">Some things are better <em>in person.</em></h1>
         <p>Find your next gig, workshop, or community meetup and book your spot.</p>
-        <Link to="/register" className="ridge-register">Create an account</Link>
+        <Link to={registerTo} className="ridge-register">Create an account</Link>
       </div>
       <div className="ridge-stage" ref={stageRef} tabIndex={0} role="group"
         aria-roledescription="carousel" aria-label="Event photos. Drag or use the arrow keys to browse.">

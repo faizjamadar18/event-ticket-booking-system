@@ -9,10 +9,13 @@ const workshop = {
 
 function visitDashboard(role: 'user' | 'admin', respond: (url: string, init?: RequestInit) => Response | Promise<Response>) {
   window.history.replaceState(null, '', '/dashboard/discover')
+  let expired = false
   const api = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === '/api/auth/me') return Response.json({ email: 'guest@example.com', role })
+    if (url === '/api/auth/me') return expired ? new Response(null, { status: 401 }) : Response.json({ email: 'guest@example.com', role })
     if (url === '/api/bookings/me') return Response.json([])
-    return respond(url, init)
+    const response = await respond(url, init)
+    if (response.status === 401) expired = true
+    return response
   })
   vi.stubGlobal('fetch', api)
   render(<App />)

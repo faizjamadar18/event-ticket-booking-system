@@ -33,7 +33,16 @@ function credentials(req: Request, res: Response) {
 export const auth = Router()
 auth.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
 
-auth.post('/register', async (req, res) => {
+async function requireGuest(req: Request, res: Response, next: NextFunction) {
+  const filter = sessionFilter(req)
+  if (filter && await User.exists(filter)) {
+    res.status(409).json({ error: 'Log out before signing in or creating another account.' })
+    return
+  }
+  next()
+}
+
+auth.post('/register', requireGuest, async (req, res) => {
   const input = credentials(req, res)
   if (!input) return
   if (!emailPattern.test(input.email)) {
@@ -55,7 +64,7 @@ auth.post('/register', async (req, res) => {
   res.cookie('session', session.token, { ...cookie, maxAge: lifetime }).status(201).end()
 })
 
-auth.post('/login', async (req, res) => {
+auth.post('/login', requireGuest, async (req, res) => {
   const input = credentials(req, res)
   if (!input) return
   const account = await User.findOne({ _id: input.email })

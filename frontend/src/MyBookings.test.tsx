@@ -7,14 +7,19 @@ function visit(path: string, getBookings: () => Response, api: {
   cancel?: (url: string, body: unknown) => Response | Promise<Response>
 } = {}) {
   window.history.replaceState(null, '', path)
+  let expired = false
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST' && api.cancel) {
       return api.cancel(url, init.body ? JSON.parse(String(init.body)) : undefined)
     }
     if (init?.method && init.method !== 'GET') throw new Error('Expected a GET request')
-    if (url === '/api/auth/me') return Response.json({ email: 'guest@example.com', role: 'user' })
+    if (url === '/api/auth/me') return expired ? new Response(null, { status: 401 }) : Response.json({ email: 'guest@example.com', role: 'user' })
     if (url === '/api/events' || url === '/api/public/events') return api.getEvents?.() ?? Response.json([])
-    if (url === '/api/bookings/me') return getBookings()
+    if (url === '/api/bookings/me') {
+      const response = getBookings()
+      if (response.status === 401) expired = true
+      return response
+    }
     throw new Error('Unexpected request: ' + url)
   })
   render(<App />)
