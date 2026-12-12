@@ -4,7 +4,7 @@ import { requireSession, requireAdmin } from './auth.js'
 import { isDuplicateKey } from './database.js'
 import { Event, type EventFields } from './models/event.js'
 
-function publicEvent({ _id, bookings: _bookings, ...fields }: EventFields & { _id: Types.ObjectId }) {
+function publicEvent<T extends { _id: Types.ObjectId; bookings?: unknown }>({ _id, bookings: _bookings, ...fields }: T) {
   return { id: _id.toHexString(), ...fields }
 }
 class InvalidInput extends Error {}
@@ -92,6 +92,25 @@ function upcoming(query: Request['query']): QueryFilter<EventFields> {
   }
   return filter
 }
+
+const displayFields = {
+  name: 1, category: 1, venue: 1, startsAt: 1, endsAt: 1, timeZone: 1,
+  description: 1, image: 1, ticketPrice: 1, seatsAvailable: 1,
+}
+
+export const publicEvents = Router()
+publicEvents.get('/', async (_req, res) => {
+  const rows = await Event.find(upcoming({}), displayFields).sort({ startsAt: 1, _id: 1 }).lean()
+  res.json(rows.map(publicEvent))
+})
+publicEvents.get('/:id', async (req, res) => {
+  const { id } = req.params
+  const event = Types.ObjectId.isValid(id)
+    ? await Event.findOne({ _id: id, ...upcoming({}) }, displayFields).lean()
+    : null
+  if (!event) { res.status(404).json({ error: 'Event not found' }); return }
+  res.json(publicEvent(event))
+})
 
 export const events = Router()
 events.use(requireSession)

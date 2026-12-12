@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
 import { Events } from './Events'
 import { MyBookings } from './MyBookings'
+
+import { EventCalendarPage } from './EventCalendarPage'
+import { Landing } from './Landing'
 
 function Brand() {
   return <Link to="/" className="brand" aria-label="Gather home"><span aria-hidden="true">✳</span> Gather</Link>
@@ -11,22 +14,12 @@ function Header({ children }: { children: React.ReactNode }) {
   return <header><Brand /><nav aria-label="Account">{children}</nav></header>
 }
 
-function Landing() {
-  return <>
-    <Header><Link to="/login">Login</Link><Link className="pill" to="/register">Register</Link></Header>
-    <main className="hero">
-      <div>
-        <h1>Good things<br />happen <em>together.</em></h1>
-        <p>Discover events and keep your tickets in one place.</p>
-        <Link className="pill hero-action" to="/register">Create an account <span aria-hidden="true">↗</span></Link>
-      </div>
-      <div aria-hidden="true" className="art"><div className="ticket back" /><div className="ticket front"><i>✳</i><b /></div></div>
-    </main>
-  </>
-}
-
 function AuthForm({ register }: { register: boolean }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const eventId = params.get('event')
+  const selectedEvent = eventId && /^[a-f\d]{24}$/i.test(eventId) ? eventId : null
+  const authQuery = selectedEvent ? `?event=${selectedEvent}` : ''
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -41,7 +34,7 @@ function AuthForm({ register }: { register: boolean }) {
         body: JSON.stringify({ email: fields.get('email'), password: fields.get('password') }),
       })
       if (response.ok) {
-        navigate('/dashboard', { replace: true })
+        navigate(selectedEvent ? `/${selectedEvent}` : '/dashboard', { replace: true })
       } else {
         const details = await response.json().catch(() => ({}))
         setError(details.error || 'Unable to complete the request. Please try again.')
@@ -52,7 +45,7 @@ function AuthForm({ register }: { register: boolean }) {
   }
 
   return <>
-    <Header><Link to={register ? '/login' : '/register'}>{register ? 'Login' : 'Register'}</Link></Header>
+    <Header><Link to={(register ? '/login' : '/register') + authQuery}>{register ? 'Login' : 'Register'}</Link></Header>
     <main className="panel">
       <h1>{register ? 'Create an account' : 'Welcome back'}</h1>
       <form onSubmit={submit} className="grid gap-5">
@@ -115,6 +108,7 @@ export function App() {
     <Route path="/register" element={<AuthForm key="register" register />} />
     <Route path="/dashboard" element={<Dashboard />} />
     <Route path="/my-bookings" element={<Dashboard bookings />} />
+    <Route path="/:slug" element={<EventCalendarPage />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></BrowserRouter>
 }

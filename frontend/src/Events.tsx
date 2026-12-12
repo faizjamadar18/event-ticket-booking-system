@@ -4,13 +4,10 @@ import { useEventStarted } from './useEventStarted'
 import { EventSchedule } from './EventSchedule'
 import { EventVenue } from './EventVenue'
 import { EventImage } from './EventImage'
+import type { PublicEvent } from './publicEvents'
 import './event-editor.css'
 
-type EventData = {
-  id: string; eventCode: string; name: string; category: string; venue: string
-  startsAt: string; ticketPrice: number; seatsAvailable: number
-  endsAt?: string; timeZone?: string; description?: string; image?: string
-}
+type EventData = PublicEvent & { eventCode: string }
 type Action =
   | { kind: 'create' }
   | { kind: 'edit' | 'delete' | 'seats'; event: EventData }

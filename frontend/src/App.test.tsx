@@ -1,16 +1,19 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
 
 afterEach(() => {
   window.history.replaceState(null, '', '/')
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 it('links the landing page to login and registration', () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([])))
   render(<App />)
   expect(screen.getByRole('heading', { level: 1 })).toBeVisible()
-  expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login')
+  expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
   fireEvent.click(screen.getByRole('link', { name: 'Register' }))
   expect(screen.getByLabelText('Email')).toBeVisible()
   expect(window.location.pathname).toBe('/register')
