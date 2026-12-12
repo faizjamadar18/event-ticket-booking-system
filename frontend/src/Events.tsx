@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { eventCategories } from '../../backend/src/shared/eventCategories'
 import { useEventStarted } from './useEventStarted'
 import { EventSchedule } from './EventSchedule'
 import { EventVenue } from './EventVenue'
 import { EventImage } from './EventImage'
 import type { PublicEvent } from './publicEvents'
 import './event-editor.css'
-
-const eventCategories = [
-  'Concert', 'Conference', 'Sports', 'Theatre', 'Tech', 'AI', 'Food & Drink',
-  'Arts & Culture', 'Fitness', 'Wellness', 'Games', 'Family',
-]
 
 type EventData = PublicEvent & { eventCode: string }
 type Action =

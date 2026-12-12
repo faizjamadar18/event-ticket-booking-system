@@ -3,16 +3,13 @@ import { Types, type QueryFilter } from 'mongoose'
 import { requireSession, requireAdmin } from './auth.js'
 import { isDuplicateKey } from './database.js'
 import { Event, type EventFields } from './models/event.js'
+import { eventCategories } from './shared/eventCategories.js'
 
 function publicEvent<T extends { _id: Types.ObjectId; bookings?: unknown }>({ _id, bookings: _bookings, ...fields }: T) {
   return { id: _id.toHexString(), ...fields }
 }
 class InvalidInput extends Error {}
 
-const eventCategories = new Set([
-  'Concert', 'Conference', 'Sports', 'Theatre', 'Tech', 'AI',
-  'Food & Drink', 'Arts & Culture', 'Fitness', 'Wellness', 'Games', 'Family',
-])
 const eventTimeZones = new Set([
   'America/Los_Angeles', 'America/Chicago', 'America/Toronto', 'America/New_York',
   'America/Sao_Paulo', 'Europe/London', 'Europe/Madrid', 'Europe/Paris',
@@ -49,7 +46,7 @@ function fields(body: Partial<EventFields> = {}): EventFields {
     throw new InvalidInput('Available seats must be a nonnegative whole number')
   }
   const category = requiredText(body.category, 'category')
-  if (!eventCategories.has(category)) throw new InvalidInput('Choose a supported event category')
+  if (!eventCategories.includes(category)) throw new InvalidInput('Choose a supported event category')
   const timeZone = requiredText(body.timeZone, 'time zone')
   if (!eventTimeZones.has(timeZone)) throw new InvalidInput('Choose a supported time zone')
   const startsAt = dateValue(body.startsAt, 'start time')
