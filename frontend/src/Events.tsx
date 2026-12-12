@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { eventCategories } from '../../backend/src/shared/eventCategories'
+import { eventCategories, isEventCategory } from '../../backend/src/shared/eventCategories'
 import { useEventStarted } from './useEventStarted'
 import { EventSchedule } from './EventSchedule'
 import { EventVenue } from './EventVenue'
@@ -141,7 +141,7 @@ function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => 
             <label>Event name<input name="name" defaultValue={current?.name} required /></label>
             <label>Event code<input name="eventCode" defaultValue={current?.eventCode} required /></label>
             <label>Category
-              <select name="category" required defaultValue={current && eventCategories.includes(current.category) ? current.category : ''}>
+              <select name="category" required defaultValue={current && isEventCategory(current.category) ? current.category : ''}>
                 <option value="" disabled>Select a category</option>
                 {eventCategories.map(category => <option key={category} value={category}>{category}</option>)}
               </select>

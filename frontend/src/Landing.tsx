@@ -1,15 +1,10 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ClosingMatrix } from './components/ClosingMatrix'
 import { FilmRidgeGalleryHero } from './components/ui/film-ridge-gallery-hero'
 import { EVENT_CATEGORIES } from './data/categories'
 import { eventDateRange, usePublicEvents } from './publicEvents'
 import './landing.css'
-
-interface CategoryItem {
-  color: string
-  glyph: ReactNode
-}
 
 function GatherEmblem({ size = 20 }: { size?: number }) {
   return (
@@ -24,169 +19,6 @@ function GatherEmblem({ size = 20 }: { size?: number }) {
       <circle cx="12" cy="12" r="3.4" fill="currentColor" />
     </svg>
   )
-}
-
-const categoryIcons: Record<string, CategoryItem> = {
-  'Family': {
-    color: '#b975da',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <path
-          d="M8.5 18.2L20 9L31.5 18.2V29.5C31.5 30.8 30.5 31.8 29.2 31.8H10.8C9.5 31.8 8.5 30.8 8.5 29.5V18.2Z"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M20 26.8C20 26.8 15.2 23.6 15.2 20.3C15.2 18.7 16.5 17.5 17.9 17.5C18.8 17.5 19.6 18 20 18.7C20.4 18 21.2 17.5 22.1 17.5C23.5 17.5 24.8 18.7 24.8 20.3C24.8 23.6 20 26.8 20 26.8Z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-      </svg>
-    ),
-  },
-  'Games': {
-    color: '#d97706',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <path
-          d="M20 8.2L31.2 14.2V25.8L20 31.8L8.8 25.8V14.2L20 8.2Z"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <path d="M8.8 14.2L20 20.2L31.2 14.2M20 20.2V31.8" stroke="currentColor" strokeWidth="1.55" />
-        <circle cx="20" cy="14.2" r="1.35" fill="currentColor" />
-        <circle cx="14.4" cy="21" r="1.3" fill="currentColor" />
-        <circle cx="25.6" cy="24.8" r="1.3" fill="currentColor" />
-      </svg>
-    ),
-  },
-  'Tech': {
-    color: '#6b8bf5',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <rect
-          x="9.5"
-          y="11"
-          width="21"
-          height="14.5"
-          rx="2.4"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.75"
-        />
-        <path d="M7 29.2H33" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M16 16L13.5 18.2L16 20.4M24 16L26.5 18.2L24 20.4M21.2 15L18.8 21.4" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  'Food & Drink': {
-    color: '#e59238',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <path
-          d="M9 20C9 26.5 13.6 30.8 20 30.8C26.4 30.8 31 26.5 31 20H9Z"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <path d="M15.2 10.2L20 20M22.5 9.2L23 20M11.5 16.5H28.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M15.5 30.8H24.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  'AI': {
-    color: '#ea5f9e',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <rect
-          x="12"
-          y="12"
-          width="16"
-          height="16"
-          rx="3.4"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.75"
-        />
-        <rect x="16.8" y="16.8" width="6.4" height="6.4" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
-        <path
-          d="M16.5 8V12M23.5 8V12M16.5 28V32M23.5 28V32M8 16.5H12M8 23.5H12M28 16.5H32M28 23.5H32"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
-  },
-  'Arts & Culture': {
-    color: '#b4ae34',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <path
-          d="M20 8.8C13.8 8.8 8.8 13.6 8.8 19.5C8.8 25.4 13.5 30.2 19.4 30.2C21.2 30.2 22.4 29.1 22.4 27.4C22.4 26.6 22 26 21.6 25.4C21.3 24.8 21.6 23.9 22.5 23.9H25.4C28.6 23.9 31.2 21.4 31.2 18.2C31.2 13 26.2 8.8 20 8.8Z"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <circle cx="14.6" cy="17.8" r="1.5" fill="currentColor" />
-        <circle cx="19.5" cy="14.2" r="1.5" fill="currentColor" />
-        <circle cx="24.8" cy="17.2" r="1.5" fill="currentColor" />
-      </svg>
-    ),
-  },
-  'Fitness': {
-    color: '#5da3c9',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <path
-          d="M17.2 11.5C21.2 8.6 27 9.4 29.5 13.2C32 17 30.6 22.6 26.5 25.4C22.4 28.2 16.5 27.4 14 23.6C11.5 19.8 13.2 14.4 17.2 11.5Z"
-          fill="currentColor"
-          fillOpacity="0.14"
-          stroke="currentColor"
-          strokeWidth="1.75"
-        />
-        <path d="M15.2 25L10.5 31" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="27.8" cy="27.8" r="2.7" stroke="currentColor" strokeWidth="1.6" fill="currentColor" fillOpacity="0.2" />
-      </svg>
-    ),
-  },
-  'Wellness': {
-    color: '#5eb8ca',
-    glyph: (
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
-        <path
-          d="M20 9.8C22.6 14 23.2 18.8 20 26C16.8 18.8 17.4 14 20 9.8Z"
-          fill="currentColor"
-          fillOpacity="0.16"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M20 26.2C13.5 24.8 10 19.8 10.8 14.6C14.8 15.5 18 19 20 26.2ZM20 26.2C26.5 24.8 30 19.8 29.2 14.6C25.2 15.5 22 19 20 26.2Z"
-          fill="currentColor"
-          fillOpacity="0.12"
-          stroke="currentColor"
-          strokeWidth="1.65"
-          strokeLinejoin="round"
-        />
-        <path d="M13 29.4C17 28.2 23 28.2 27 29.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    ),
-  },
 }
 
 export function Landing() {
@@ -260,8 +92,8 @@ export function Landing() {
                   >
                     <div className="gather-card-surface">
                       <div className="gather-category-content">
-                        <div className="gather-category-icon" style={{ color: categoryIcons[category.name]?.color }}>
-                          {categoryIcons[category.name]?.glyph ?? <img src={category.iconImage} alt="" />}
+                        <div className="gather-category-icon" style={{ color: category.landingIcon?.color }}>
+                          {category.landingIcon?.glyph ?? <img src={category.iconImage} alt="" />}
                         </div>
                         <div className="gather-category-name">{category.name}</div>
                       </div>

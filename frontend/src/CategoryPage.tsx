@@ -33,15 +33,8 @@ function formatNavClock(): string {
   }
 }
 
-const coverKeywords: Record<string, string> = {
-  Concert: 'Jazz\nLive music\nBands Festivals',
-  Conference: 'Talks\nKeynotes\nPanels Networking',
-  Sports: 'Races\nTeam sports\nMatches Training',
-  Theatre: 'Plays\nMusicals\nDrama Comedy',
-}
-
 function CategoryCover({ category }: { category: EventCategoryMeta }) {
-  const keywords = coverKeywords[category.name]
+  const keywords = category.coverKeywords
   const alt = `${category.name} category visual`
   if (!keywords) return <img className="gather-cat-cover-square" src={category.heroImage} alt={alt} />
 
