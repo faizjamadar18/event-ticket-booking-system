@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { Events } from './Events'
 
 const concert = {
-  id: 'event-1', name: 'Winter concert', eventCode: 'MUSIC', category: 'Music',
+  id: 'event-1', name: 'Winter concert', eventCode: 'MUSIC', category: 'Concert',
   startsAt: '2031-12-12T13:00:00.000Z', endsAt: '2031-12-12T15:00:00.000Z',
   timeZone: 'Asia/Kolkata', description: 'An evening of jazz', image: '/images/hero/concert.jpg',
   venue: 'Town Hall, Kolkata, India', ticketPrice: 25, seatsAvailable: 40,
@@ -39,6 +39,31 @@ async function openEditor(edit = false) {
 function clickButton(name: RegExp) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
+
+it('requires a category from the twelve supported choices with no default selection', async () => {
+  await openEditor()
+  const category = screen.getByRole('combobox', { name: 'Category' })
+  expect(category).toBeRequired()
+  expect(category).toHaveValue('')
+  expect(category).toBeInvalid()
+  const choices = within(category).getAllByRole<HTMLOptionElement>('option').filter(option => option.value)
+  const categories = [
+    'Concert', 'Conference', 'Sports', 'Theatre', 'Tech', 'AI', 'Food & Drink',
+    'Arts & Culture', 'Fitness', 'Wellness', 'Games', 'Family',
+  ]
+  expect(choices.map(option => option.textContent)).toEqual(categories)
+  expect(choices.map(option => option.value)).toEqual(categories)
+})
+
+it('preselects the saved category and submits the replacement when editing', async () => {
+  const { save } = await openEditor(true)
+  const category = screen.getByRole('combobox', { name: 'Category' })
+  expect(category).toHaveValue(concert.category)
+  fireEvent.change(category, { target: { value: 'Arts & Culture' } })
+  clickButton(/^save$/i)
+  await waitFor(() => expect(save).toHaveBeenCalledWith('/api/events/' + concert.id, 'PUT',
+    expect.objectContaining({ category: 'Arts & Culture' })))
+})
 
 it('offers the eight landing hero photos in the image picker', async () => {
   await openEditor()

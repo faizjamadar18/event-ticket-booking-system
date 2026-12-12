@@ -10,7 +10,7 @@ useTestDatabase()
 const admin = request.agent(app)
 const guest = request.agent(app)
 const jazz = {
-  eventCode: 'JAZZ-1', name: 'Courtyard Jazz', venue: 'North Hall', category: 'Music',
+  eventCode: 'JAZZ-1', name: 'Courtyard Jazz', venue: 'North Hall', category: 'Concert',
   startsAt: '2090-06-01T19:30:00.000Z', endsAt: '2090-06-01T21:00:00.000Z', timeZone: 'Europe/London',
   description: 'An evening of live jazz.', image: '/images/hero/concert.jpg', ticketPrice: 25, seatsAvailable: 40,
 }
@@ -71,6 +71,25 @@ it('persists the selected venue, description, hero image and zoned schedule acro
   expect((await guest.get('/api/events').expect(200)).body).toContainEqual(expected)
 })
 
+const categories = [
+  'Concert', 'Conference', 'Sports', 'Theatre', 'Tech', 'AI',
+  'Food & Drink', 'Arts & Culture', 'Fitness', 'Wellness', 'Games', 'Family',
+]
+
+it.each(categories)('accepts %s on creation and saves a category change', async category => {
+  const created = await admin.post('/api/events').send({ ...jazz, category }).expect(201)
+  expect(created.body.category).toBe(category)
+  const next = categories[(categories.indexOf(category) + 1) % categories.length]
+  const edited = { ...jazz, category: next }
+  await admin.put('/api/events/' + created.body.id).send(edited).expect(200)
+  await guest.get('/api/events').expect(200, [{ ...edited, id: created.body.id }])
+})
+
+it.each([undefined, '   ', 'Workshop', 'concert'])('rejects category %j on creation without saving an event', async category => {
+  await admin.post('/api/events').send({ ...jazz, category }).expect(400)
+  await guest.get('/api/events').expect(200, [])
+})
+
 it.each(['startsAt', 'endsAt', 'timeZone', 'description', 'image', 'venue'])('requires %s on creation', async field => {
   const invalid = { ...jazz, [field]: undefined }
   await admin.post('/api/events').send(invalid).expect(400)
@@ -87,6 +106,10 @@ it.each([
   ['a blank description', { description: '   ' }],
   ['a non-gallery image', { image: '/images/hero/other.jpg' }],
   ['a blank venue', { venue: '   ' }],
+  ['a missing category', { category: undefined }],
+  ['a blank category', { category: '   ' }],
+  ['an unsupported category', { category: 'Workshop' }],
+  ['a category with incorrect casing', { category: 'concert' }],
 ])('rejects %s without overwriting the event', async (_reason, changes) => {
   const created = await admin.post('/api/events').send(jazz).expect(201)
   await admin.put('/api/events/' + created.body.id).send({ ...jazz, ...changes }).expect(400)
@@ -103,7 +126,7 @@ it('filters upcoming events by literal text, inclusive dates and prices', async 
   expect((await guest.get('/api/events')).body.map((e: {eventCode:string}) => e.eventCode)).toEqual(['JAZZ-1', 'LATE'])
   expect((await admin.get('/api/events?scope=all')).body).toHaveLength(3)
   const search = '/api/events/search'
-  const filters = { name:'YARD', category:'music', venue:'north', dateFrom:jazz.startsAt, dateTo:jazz.startsAt, minPrice:25, maxPrice:25 }
+  const filters = { name:'YARD', category:'concert', venue:'north', dateFrom:jazz.startsAt, dateTo:jazz.startsAt, minPrice:25, maxPrice:25 }
   expect((await guest.get(search).query(filters).expect(200)).body).toHaveLength(1)
   for (const filter of [{ name: '.*' }, { category: 'sports' }, { venue: 'South' }, { minPrice: 26 }, { dateFrom: '2092-01-01' }, { dateTo: '2089-01-01' }]) {
     await guest.get(search).query(filter).expect(200, [])
