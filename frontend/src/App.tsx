@@ -183,6 +183,17 @@ function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create'
   const [error, setError] = useState('')
   const [clock, setClock] = useState(() => formatNavClock())
   const [skyGradient, setSkyGradient] = useState(() => computeSkyGradient())
+  const [showDivider, setShowDivider] = useState(() =>
+    typeof window !== 'undefined' && window.scrollY > 24,
+  )
+  useEffect(() => {
+    function onScroll() {
+      setShowDivider(window.scrollY > 24)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   useEffect(() => {
     const id = window.setInterval(() => {
       setClock(formatNavClock())
@@ -222,7 +233,7 @@ function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create'
   }
   return <div id="top" className="gather-landing account-page dashboard-page" data-page={page}>
     <div className="dashboard-sky" style={{ background: skyGradient }} aria-hidden="true" />
-    <header className="dashboard-header">
+    <header className={showDivider ? 'dashboard-header show-divider' : 'dashboard-header'}>
       <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherEmblem /></Link>
       <div className="dashboard-header-main">
         <nav aria-label="Dashboard">

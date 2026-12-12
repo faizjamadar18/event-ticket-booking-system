@@ -1,5 +1,6 @@
 html:has(.dashboard-page) {
   overflow-y: scroll;
+  scroll-padding-top: 5rem;
 }
 
 .dashboard-page.account-page {
@@ -14,8 +15,10 @@ html:has(.dashboard-page) {
   --muted-soft: rgba(255, 255, 255, 0.42);
   --accent: #ffffff;
   --page-width: 820px;
+  --dashboard-header-height: calc(3.25rem + 1px);
 
   position: relative;
+  overflow-x: clip;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -32,7 +35,6 @@ html:has(.dashboard-page) {
   z-index: 0;
 }
 
-.dashboard-page .dashboard-header,
 .dashboard-page .account-main,
 .dashboard-page .gather-footer {
   position: relative;
@@ -41,21 +43,40 @@ html:has(.dashboard-page) {
 
 /* Top Navbar */
 .dashboard-page .dashboard-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  height: var(--dashboard-header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
   width: 100%;
-  padding: 0.8125rem 1rem;
-  border-bottom: 0;
-  background: transparent;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0);
+  background-color: transparent;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transition: border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dashboard-page .dashboard-header.show-divider {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.dashboard-page:has(.gather-cal-modal-backdrop) .dashboard-header {
+  z-index: 0;
 }
 
 .dashboard-page .dashboard-header .gather-brand-logo {
   display: inline-flex;
   align-items: center;
-  color: rgba(255, 255, 255, 0.72);
+  margin: 0 -4px;
+  padding: 4px;
+  color: rgba(255, 255, 255, 0.5);
   flex-shrink: 0;
+  transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dashboard-page .dashboard-header .gather-brand-logo:hover {
@@ -87,10 +108,10 @@ html:has(.dashboard-page) {
   gap: 0.42rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(255, 255, 255, 0.5);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.18s ease;
+  transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dashboard-page .dashboard-header nav a:hover,
@@ -107,7 +128,7 @@ html:has(.dashboard-page) {
 }
 
 .dashboard-clock {
-  color: rgba(255, 255, 255, 0.48);
+  color: rgba(255, 255, 255, 0.5);
   font-size: 0.8125rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -115,15 +136,15 @@ html:has(.dashboard-page) {
 }
 
 .dashboard-page .dashboard-actions a {
-  color: rgba(255, 255, 255, 0.64);
+  color: rgba(255, 255, 255, 0.5);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.18s ease;
+  transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dashboard-page .dashboard-actions a.dashboard-create-link {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.79);
 }
 
 .dashboard-page .dashboard-actions a:hover,
@@ -132,16 +153,22 @@ html:has(.dashboard-page) {
 }
 
 .dashboard-logout {
-  padding: 0.34rem 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  padding: 0 0.75rem;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.79);
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dashboard-logout-icon,
@@ -150,7 +177,7 @@ html:has(.dashboard-page) {
 }
 
 .dashboard-logout:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.24);
   color: #ffffff;
 }
@@ -161,11 +188,11 @@ html:has(.dashboard-page) {
   width: 100%;
   max-width: var(--page-width);
   margin: 0 auto;
-  padding: 2.25rem 1rem 4rem;
+  padding: calc(var(--dashboard-header-height) + 2.25rem) 1rem 4rem;
 }
 
 .dashboard-page[data-page='create'] .account-main {
-  padding-top: 3rem;
+  padding-top: calc(var(--dashboard-header-height) + 3rem);
 }
 
 /* Shared Dashboard Headings & Alerts */
@@ -281,7 +308,7 @@ html:has(.dashboard-page) {
   --timeline-column-gap: 4rem;
   --timeline-single-column-line-left-padding: 0.25rem;
   --timeline-single-column-line-width: 1.5rem;
-  --timeline-sticky-header-offset: 1rem;
+  --timeline-sticky-header-offset: calc(var(--dashboard-header-height) + 1rem);
   display: block;
 }
 
@@ -1116,7 +1143,7 @@ html:has(.dashboard-page) {
 .dashboard-page.account-page .event-editor .event-cover {
   width: 100%;
   position: sticky;
-  top: 1.5rem;
+  top: calc(var(--dashboard-header-height) + 1.5rem);
 }
 
 .dashboard-page.account-page .editor-info {
@@ -1812,8 +1839,7 @@ html:has(.dashboard-page) {
 
 @media (max-width: 640px) {
   .dashboard-page .dashboard-header {
-    flex-wrap: wrap;
-    padding: 0.75rem 0.875rem;
+    padding: 0.75rem 1rem;
     gap: 0.5rem;
   }
 
@@ -1822,7 +1848,7 @@ html:has(.dashboard-page) {
   }
 
   .dashboard-page .dashboard-header nav[aria-label='Dashboard'] {
-    padding: 0;
+    padding: 0 0 0 0.25rem;
     gap: 0.25rem;
   }
 
@@ -1831,10 +1857,10 @@ html:has(.dashboard-page) {
   }
 
   .dashboard-page .dashboard-header nav a {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 1.75rem;
+    height: 1.75rem;
     justify-content: center;
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
   }
 
   .dashboard-page .dashboard-header nav a[aria-current='page'] {
@@ -1858,14 +1884,11 @@ html:has(.dashboard-page) {
   }
 
   .dashboard-logout {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 1.75rem;
+    height: 1.75rem;
     margin-left: 0.25rem;
     padding: 0;
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
   }
 
   .dashboard-logout-icon {
@@ -1877,7 +1900,7 @@ html:has(.dashboard-page) {
   }
 
   .dashboard-page .account-main {
-    padding: 1.5rem 1rem 3rem;
+    padding: calc(var(--dashboard-header-height) + 1.5rem) 1rem 3rem;
   }
 
   .dashboard-page.account-page .event-editor .event-cover {
