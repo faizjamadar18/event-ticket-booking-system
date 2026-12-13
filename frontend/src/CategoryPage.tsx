@@ -297,7 +297,7 @@ export function CategoryPage({ category }: { category: EventCategoryMeta }) {
                     <Link
                       key={event.id}
                       className="gather-cat-event-card"
-                      to={`/${event.id}`}
+                      to={`/${event.slug}`}
                     >
                       <div className="gather-cat-card-top">
                         <div className="gather-cat-card-thumb" aria-hidden="true">

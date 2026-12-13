@@ -16,7 +16,7 @@ bookings.get('/me', async (_req, res) => {
     { $project: {
       _id: 0,
       id: '$bookings._id',
-      event: { id: '$_id', name: '$name', startsAt: '$startsAt' },
+      event: { id: '$_id', slug: '$slug', name: '$name', startsAt: '$startsAt' },
       tickets: '$bookings.tickets',
       remainingTickets: { $cond: [
         { $eq: ['$bookings.status', 'cancelled'] }, 0,

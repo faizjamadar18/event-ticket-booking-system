@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 export type PublicEvent = {
-  id: string; name: string; category: string; venue: string
+  id: string; slug: string; name: string; category: string; venue: string
   startsAt: string; ticketPrice: number; seatsAvailable: number
   endsAt?: string; timeZone?: string; description?: string; image?: string
 }
@@ -75,7 +75,7 @@ export function usePublicEvents(recent?: number) {
   return { events, error }
 }
 
-export function usePublicEvent(id: string | undefined) {
-  const { data, error } = usePublicData<PublicEvent>('/api/public/events/' + encodeURIComponent(id ?? ''))
+export function usePublicEvent(slugOrId: string | undefined) {
+  const { data, error } = usePublicData<PublicEvent>('/api/public/events/' + encodeURIComponent(slugOrId ?? ''))
   return { event: data, error }
 }

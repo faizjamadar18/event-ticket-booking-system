@@ -11,6 +11,7 @@ const bookingSchema = new Schema({
 
 const eventSchema = new Schema({
   eventCode: { type: String, required: true, trim: true, uppercase: true },
+  slug: String,
   name: { type: String, required: true, trim: true },
   venue: { type: String, required: true, trim: true },
   category: { type: String, required: true, trim: true },
@@ -26,6 +27,8 @@ const eventSchema = new Schema({
 }, { collection: 'events', versionKey: false })
 
 eventSchema.index({ eventCode: 1 }, { unique: true })
+// Existing databases can contain multiple events awaiting their first slug.
+eventSchema.index({ slug: 1 }, { unique: true, sparse: true })
 
 export type EventFields = InferSchemaType<typeof eventSchema>
 export const Event = model('Event', eventSchema)

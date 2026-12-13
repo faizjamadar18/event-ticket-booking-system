@@ -2,6 +2,7 @@ import request from 'supertest'
 import { beforeAll, it } from 'vitest'
 import { app } from '../src/app.js'
 import { Event } from '../src/models/event.js'
+import { backfillEventSlugs } from '../src/eventSlugs.js'
 import { useTestDatabase } from './database.js'
 
 useTestDatabase()
@@ -32,6 +33,8 @@ beforeAll(async () => {
   concertId = evening._id.toHexString()
   matineeId = afternoon._id.toHexString()
   pastId = past._id.toHexString()
+  // These legacy records would already exist when the server connects.
+  await backfillEventSlugs()
 })
 
 it('resolves an existing event by its old ID and its canonical slug before browsing the list', async () => {

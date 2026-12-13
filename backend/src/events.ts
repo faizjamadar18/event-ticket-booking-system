@@ -4,6 +4,7 @@ import { requireSession, requireAdmin } from './auth.js'
 import { isDuplicateKey } from './database.js'
 import { Event, type EventFields } from './models/event.js'
 import { isEventCategory } from './shared/eventCategories.js'
+import { withUniqueSlug } from './eventSlugs.js'
 
 function publicEvent<T extends { _id: Types.ObjectId; bookings?: unknown }>({ _id, bookings: _bookings, ...fields }: T) {
   return { id: _id.toHexString(), ...fields }
@@ -97,7 +98,7 @@ function upcoming(query: Request['query']): QueryFilter<EventFields> {
 }
 
 const displayFields = {
-  name: 1, category: 1, venue: 1, startsAt: 1, endsAt: 1, timeZone: 1,
+  slug: 1, name: 1, category: 1, venue: 1, startsAt: 1, endsAt: 1, timeZone: 1,
   description: 1, image: 1, ticketPrice: 1, seatsAvailable: 1,
 }
 
@@ -106,11 +107,10 @@ publicEvents.get('/', async (_req, res) => {
   const rows = await Event.find(upcoming({}), displayFields).sort({ startsAt: 1, _id: 1 }).lean()
   res.json(rows.map(publicEvent))
 })
-publicEvents.get('/:id', async (req, res) => {
-  const { id } = req.params
-  const event = Types.ObjectId.isValid(id)
-    ? await Event.findOne({ _id: id, ...upcoming({}) }, displayFields).lean()
-    : null
+publicEvents.get('/:key', async (req, res) => {
+  const { key } = req.params
+  const lookup = Types.ObjectId.isValid(key) ? { _id: key } : { slug: key }
+  const event = await Event.findOne({ ...lookup, ...upcoming({}) }, displayFields).lean()
   if (!event) { res.status(404).json({ error: 'Event not found' }); return }
   res.json(publicEvent(event))
 })
@@ -163,7 +163,7 @@ events.post('/:id/book', async (req, res) => {
 events.use(requireAdmin)
 events.post('/', async (req, res) => {
   const data = fields(req.body ?? {})
-  const event = await Event.create(data)
+  const event = await withUniqueSlug(data.name, slug => Event.create({ ...data, slug }))
   res.status(201).json(publicEvent(event.toObject()))
 })
 events.param('id', (_req, res, next, id: string) => {

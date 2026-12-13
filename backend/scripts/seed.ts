@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync } from 'node:crypto'
 import mongoose from 'mongoose'
 import { connectDatabase } from '../src/database.js'
+import { withUniqueSlug } from '../src/eventSlugs.js'
 import { Event } from '../src/models/event.js'
 import { User, emailPattern } from '../src/models/user.js'
 
@@ -62,9 +63,11 @@ async function seed() {
     const eventCode = `DEMO-${code}-${startsAt.toISOString().slice(0, 7)}`
     const timeZone = 'Asia/Kolkata'
     const endsAt = new Date(startsAt.getTime() + minutes * 60_000)
-    const existing = await Event.findOneAndUpdate({ eventCode }, {
-      $setOnInsert: { ...details, startsAt, endsAt, timeZone },
-    }, { upsert: true, returnDocument: 'before' })
+    const existing = await withUniqueSlug(details.name, slug =>
+      Event.findOneAndUpdate({ eventCode }, {
+        $setOnInsert: { ...details, slug, startsAt, endsAt, timeZone },
+      }, { upsert: true, returnDocument: 'before' }).exec()
+    )
     if (!existing) {
       added++
       continue

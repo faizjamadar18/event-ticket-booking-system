@@ -1,6 +1,6 @@
 import { GatherWordmark } from './GatherEmblem'
 import { useState, type CSSProperties } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BookingDialog } from './BookingDialog'
 import {
   CityEventMap,
@@ -359,6 +359,7 @@ function EventCalendarView({ event, signedIn }: { event: PublicEvent; signedIn: 
 
 export function EventCalendarPage() {
   const { slug } = useParams<{ slug: string }>()
+  const { search, hash } = useLocation()
   const { event, error } = usePublicEvent(slug)
   const signedIn = useSignedIn()
   if (!event) {
@@ -374,5 +375,8 @@ export function EventCalendarPage() {
     )
   }
 
+  if (event.slug && slug !== event.slug) {
+    return <Navigate replace to={{ pathname: `/${event.slug}`, search, hash }} />
+  }
   return <EventCalendarView key={event.id} event={event} signedIn={signedIn} />
 }

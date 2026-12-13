@@ -75,7 +75,7 @@ export function Landing() {
                         accentImage={event.image}
                         className="gather-major-card"
                         surfaceClassName="gather-major-content"
-                        to={`/${event.id}`}
+                        to={`/${event.slug}`}
                       >
                         <EventCardTop event={event} />
                         <EventCardSummary event={event} headingLevel={3} />

@@ -3,6 +3,7 @@ import request from 'supertest'
 import { beforeAll, expect, it } from 'vitest'
 import { app } from '../src/app.js'
 import { Event } from '../src/models/event.js'
+import { backfillEventSlugs } from '../src/eventSlugs.js'
 import { useTestDatabase } from './database.js'
 
 useTestDatabase()
@@ -35,6 +36,7 @@ beforeAll(async () => {
     { ...common, eventCode: 'FILM', name: 'Film night', startsAt: futureStart,
       bookings: [booking(otherEmail, 3, 150, 'confirmed')] },
   ])
+  await backfillEventSlugs()
 })
 
 it('requires a signed-in session to list bookings', async () => {

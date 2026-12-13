@@ -378,11 +378,11 @@ export function Events({ manage }: { manage: boolean }) {
     {!currentListing ? !error && <p role="status">Loading events…</p>
       : !currentListing.rows.length ? <p className="empty">{manage ? 'No events to manage yet.' : query ? 'No events match your filters.' : 'No upcoming events yet.'}</p>
       : <div className="event-list">{currentListing.rows.map(event => <article key={event.id} aria-label={event.name}>
-        {!manage && <Link className="event-card-overlay-link" to={`/${event.id}`} aria-label={event.name} />}
+        {!manage && <Link className="event-card-overlay-link" to={`/${event.slug}`} aria-label={event.name} />}
         <EventCardTop event={event}
           action={!manage ? <DiscoverBookButton event={event} refreshing={refreshingSeats} onOpen={() => { setBookingError(''); setBookingEvent(event) }} /> : undefined} />
         <EventCardSummary event={event}
-          title={manage ? <Link to={`/${event.id}`}>{event.name}</Link> : undefined}
+          title={manage ? <Link to={`/${event.slug}`}>{event.name}</Link> : undefined}
           footer={manage ? <small>Event code {event.eventCode}</small> : undefined} />
         {manage && <>
           <div className="event-meta">

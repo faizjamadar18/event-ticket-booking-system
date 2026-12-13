@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { usePublicEvents } from './publicEvents'
+import { usePublicEvents, type PublicEvent } from './publicEvents'
 import { Link, useNavigate } from 'react-router-dom'
 import { useEventStarted } from './useEventStarted'
 import { BookingDialog } from './BookingDialog'
 
 type Booking = {
   id: string
-  event: { id: string; name: string; startsAt: string }
+  event: Pick<PublicEvent, 'id' | 'slug' | 'name' | 'startsAt'>
   tickets: number
   remainingTickets: number
   totalPrice: number
@@ -211,7 +211,7 @@ export function MyBookings() {
             <div className="booking-overview">
               <div className="booking-copy">
                 <time className="booking-time" dateTime={event.startsAt}>{eventTime.format(new Date(event.startsAt))}</time>
-                <h2><Link to={`/${event.id}`}>{event.name}</Link></h2>
+                <h2><Link to={`/${event.slug}`}>{event.name}</Link></h2>
                 {details && <div className="booking-meta-rows">
                   <p>
                     <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -232,7 +232,7 @@ export function MyBookings() {
                 </div>
               </div>
               {(details?.image || !past) && <div className="booking-media">
-                {details?.image && <Link className="booking-thumb" to={`/${event.id}`} aria-hidden="true" tabIndex={-1}>
+                {details?.image && <Link className="booking-thumb" to={`/${event.slug}`} aria-hidden="true" tabIndex={-1}>
                   <img width="104" height="104" src={details.image} alt="" loading="lazy" />
                 </Link>}
                 {!past && <EventCancelButton
