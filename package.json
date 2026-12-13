@@ -11,6 +11,7 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
+    "coverage": "npm run test --workspaces -- --coverage --testTimeout=20000",
     "build": "npm run build --workspaces"
   }
 }

@@ -9,11 +9,13 @@ Throughout development, write meaningful tests first, make them pass, and refact
 - [x] Initialize a dedicated Git repository for the kata.
 - [x] Set up the Node.js, TypeScript and Express API with persistent MongoDB storage.
 - [x] Set up the React single-page application with HTML5, CSS3 and Tailwind.
+- [x] Set up continuous integration with GitHub Actions to automatically verify code quality, run tests and validate builds across both workspaces.
 
 ## 2. Authenticate users
 
 - [x] Register and log in users through `POST /api/auth/register` and `POST /api/auth/login`.
 - [x] Connect the registration and login forms to the API and issue a session token for protected requests.
+- [x] Redirect authenticated users away from login and registration pages to prevent unintended account switching.
 
 ## 3. Manage and discover events
 
@@ -41,12 +43,19 @@ Throughout development, write meaningful tests first, make them pass, and refact
 
 ## 7. Refine the frontend experience
 
-- [x] Deliver a consistent, responsive interface across the landing page, authentication, event discovery, user and admin dashboards, event management and booking flows, with cohesive styling and clear interaction states.
+- [x] Deliver a consistent, responsive interface across authentication, event discovery, booking and admin workflows.
+- [x] Integrate live event listings, category-based browsing and shareable event pages with optimized loading and navigation.
 
-## 8. Verify and submit
+## 8. Deploy the application
 
-- [ ] Check the complete application on desktop and mobile, run the final test suite, and include its results in the test report.
+- [x] Deploy the backend on Render and configure Vercel with API routing and client-side navigation support.
+- [x] Verify the deployed application's authentication, event management and booking flows end to end.
+
+## 9. Verify and submit
+
+- [x] Check the complete application on desktop and mobile.
+- [x] Run the final test suite and include its results in the [test report](test-report.md).
 - [x] Document the project, local setup and run commands for both applications in the root README.
-- [ ] Add screenshots of the finished application and finalize **My AI Usage** with tools used, concrete examples and the candidate's reflection on their impact.
+- [x] Add screenshots of the finished application and finalize **My AI Usage** with tools used, concrete examples and the candidate's reflection on their impact.
 - [ ] Archive every AI session under `prompts/` as an original export or public share link. If a tool cannot export or store history, include a complete verbatim copy and name the tool. Limit redactions to credentials, personal information and local paths.
 - [ ] Confirm the first commit postdates receipt of the assessment. Submit the public repository link or create, verify and submit a Git bundle containing all deliverables.
