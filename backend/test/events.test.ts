@@ -2,7 +2,7 @@ import { Event } from '../src/models/event.js'
 import { User } from '../src/models/user.js'
 import { useTestDatabase } from './database.js'
 import request from 'supertest'
-import { beforeAll, beforeEach, expect, it } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { app } from '../src/app.js'
 
 useTestDatabase()
@@ -24,6 +24,31 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => { await Event.deleteMany({}) })
+
+it('restricts venue lookups to admins and validates the query', async () => {
+  await request(app).get('/api/locations?q=India').expect(401)
+  await guest.get('/api/locations?q=India').expect(403)
+  await admin.get('/api/locations?q=x').expect(400)
+})
+
+it('searches venues, falls back to cities on provider failure and reports outages', async () => {
+  const place = { properties: { name: 'Town Hall' } }
+  const lookup = vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(Response.json({ features: [place] }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ results: [{ name: 'Mumbai', admin1: 'Maharashtra', country: 'India' }] }))
+    .mockRejectedValue(new Error('offline'))
+  try {
+    await admin.get('/api/locations?q=Town%20Hall').expect(200, { features: [place] })
+    await admin.get('/api/locations?q=Mumbai').expect(200, {
+      features: [{ properties: { name: 'Mumbai', state: 'Maharashtra', country: 'India' } }],
+      source: 'open-meteo',
+    })
+    await admin.get('/api/locations?q=India').expect(503)
+  } finally {
+    lookup.mockRestore()
+  }
+})
 
 it('normalizes event names and keeps the original link after an ID-based edit', async () => {
   const created = await admin.post('/api/events').send({ ...jazz, name: 'Courtyard: JAZZ  Quartet!' }).expect(201)
