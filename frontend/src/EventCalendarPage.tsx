@@ -1,7 +1,8 @@
+import { useSessionExpired } from './useSignedIn'
 import { appRoutes } from '../../backend/src/shared/routes'
 import { GatherWordmark } from './GatherEmblem'
 import { useState, type CSSProperties } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { BookingDialog } from './BookingDialog'
 import {
   CityEventMap,
@@ -154,7 +155,7 @@ function EventCalendarSkeleton({ clock, signedIn }: { clock: string; signedIn: b
 }
 
 function EventCalendarView({ event, signedIn }: { event: PublicEvent; signedIn: boolean | null }) {
-  const navigate = useNavigate()
+  const expireSession = useSessionExpired()
   const [bookingModalOpen, setBookingModalOpen] = useState(false)
   const [seatsAvailable, setSeatsAvailable] = useState(event.seatsAvailable)
   const [bookingBusy, setBookingBusy] = useState(false)
@@ -198,7 +199,7 @@ function EventCalendarView({ event, signedIn }: { event: PublicEvent; signedIn: 
         body: JSON.stringify({ tickets }),
       })
       if (response.status === 401) {
-        navigate(appRoutes.login, { replace: true })
+        expireSession()
         return
       }
       if (!response.ok) {

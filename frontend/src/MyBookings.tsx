@@ -1,7 +1,8 @@
+import { useSessionExpired } from './useSignedIn'
 import { appRoutes } from '../../backend/src/shared/routes'
 import { useEffect, useRef, useState } from 'react'
 import { usePublicEvents, type PublicEvent } from './publicEvents'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useEventStarted } from './useEventStarted'
 import { BookingDialog } from './BookingDialog'
 
@@ -47,7 +48,7 @@ function EventCancelButton({ startsAt, onOpen }: { startsAt: string; onOpen: () 
 }
 
 export function MyBookings() {
-  const navigate = useNavigate()
+  const expireSession = useSessionExpired()
   const [past, setPast] = useState(false)
   const { events } = usePublicEvents()
   const [bookings, setBookings] = useState<Booking[] | null>(null)
@@ -94,7 +95,7 @@ export function MyBookings() {
         })
         if (controller.signal.aborted) return
         if (response.status === 401) {
-          navigate(appRoutes.login, { replace: true })
+          expireSession()
           return
         }
         if (!response.ok) {
@@ -129,7 +130,7 @@ export function MyBookings() {
       }
     } catch (cause) {
       if (controller.signal.aborted) return
-      if (cause instanceof Response && cause.status === 401) navigate(appRoutes.login, { replace: true })
+      if (cause instanceof Response && cause.status === 401) expireSession()
       else setCancelError('Refresh this page to check your remaining tickets before cancelling again.')
     } finally {
       cancelRequest.current = null
@@ -145,13 +146,13 @@ export function MyBookings() {
         if (!controller.signal.aborted) setBookings(rows)
       } catch (cause) {
         if (controller.signal.aborted) return
-        if (cause instanceof Response && cause.status === 401) navigate(appRoutes.login, { replace: true })
+        if (cause instanceof Response && cause.status === 401) expireSession()
         else setError('Unable to load your bookings. Refresh to try again.')
       }
     }
     void load()
     return () => controller.abort()
-  }, [navigate])
+  }, [expireSession])
 
   const upcoming = new Map(events?.map(event => [event.id, event]))
   const groups = new Map<string, Booking[]>()

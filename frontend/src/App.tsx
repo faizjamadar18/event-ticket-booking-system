@@ -11,7 +11,7 @@ import { EventCalendarPage } from './EventCalendarPage'
 import { GatherWordmark } from './GatherEmblem'
 import { Landing } from './Landing'
 import { computeSkyGradient } from './skyGradient'
-import { useSessionStatus } from './useSignedIn'
+import { SessionProvider, useSession } from './useSignedIn'
 
 function ScrollToTopOnNavigate() {
   const { pathname, hash } = useLocation()
@@ -77,15 +77,14 @@ function AuthCardIcon({ register }: { register: boolean }) {
 }
 
 function GuestPage({ register }: { register: boolean }) {
-  const status = useSessionStatus()
+  const { status } = useSession()
   if (status === 'authenticated') return <Navigate to={appRoutes.dashboard} replace />
-  if (status === 'checking') return <p role="status">Checking your session…</p>
-  if (status === 'error') return <p role="alert">Unable to verify your session. Refresh to try again.</p>
   return <AuthForm register={register} />
 }
 
 function AuthForm({ register }: { register: boolean }) {
   const navigate = useNavigate()
+  const { status, refresh } = useSession()
   const [params] = useSearchParams()
   const emailId = useId()
   const passwordId = useId()
@@ -101,7 +100,7 @@ function AuthForm({ register }: { register: boolean }) {
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || status !== 'guest') return
     const fields = new FormData(event.currentTarget)
     setBusy(true)
     setError('')
@@ -111,6 +110,7 @@ function AuthForm({ register }: { register: boolean }) {
         body: JSON.stringify({ email: fields.get('email'), password: fields.get('password') }),
       })
       if (response.ok) {
+        void refresh()
         navigate(selectedEvent ? `/${selectedEvent}` : appRoutes.dashboard, { replace: true })
       } else {
         const details = await response.json().catch(() => ({}))
@@ -159,8 +159,9 @@ function AuthForm({ register }: { register: boolean }) {
               required
             />
           </div>
+          {status === 'error' && <p className="auth-error" role="alert">Unable to verify your session. Refresh to try again.</p>}
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <button type="submit" className="auth-submit-btn" disabled={busy}>
+          <button type="submit" className="auth-submit-btn" disabled={busy || status !== 'guest'}>
             {busy ? 'Please wait…' : register ? 'Create account' : 'Log in'}
           </button>
         </form>
@@ -189,7 +190,7 @@ function formatNavClock(now = new Date()) {
 
 function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create' }) {
   const navigate = useNavigate()
-  const [viewer, setViewer] = useState<{ role?: string } | null>(null)
+  const { viewer, status, clear } = useSession()
   const [error, setError] = useState('')
   const [clock, setClock] = useState(() => formatNavClock())
   const [skyGradient, setSkyGradient] = useState(() => computeSkyGradient())
@@ -211,32 +212,15 @@ function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create'
     }, 30_000)
     return () => window.clearInterval(id)
   }, [])
-  useEffect(() => {
-    let active = true
-    async function check() {
-      try {
-        const response = await fetch('/api/auth/me', { cache: 'no-store' })
-        if (!active) return
-        if (response.status === 401) navigate(appRoutes.login, { replace: true })
-        else if (response.ok) {
-          const account = await response.json()
-          if (active) setViewer(account)
-        }
-        else setError('Unable to load your dashboard. Refresh to try again.')
-      } catch {
-        if (active) setError('Unable to reach the server. Refresh to try again.')
-      }
-    }
-    void check()
-    return () => { active = false }
-  }, [navigate])
   async function logout() {
     try {
       const response = await fetch('/api/auth/logout', { method: 'POST' })
       if (!response.ok) throw new Error()
+      clear()
       navigate(appRoutes.home, { replace: true })
     } catch { setError('Could not log out. Please try again.') }
   }
+  if (status === 'guest') return <Navigate to={appRoutes.login} replace />
   const admin = viewer?.role === 'admin'
   if (viewer && !admin && (page === 'create' || page === 'manage')) {
     return <Navigate to={appRoutes.dashboard} replace />
@@ -283,7 +267,7 @@ function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create'
       {viewer && page === 'events' && <MyBookings />}
       {viewer && page === 'create' && <CreateEvent />}
       {viewer && (page === 'discover' || page === 'manage') && <Events key={page} manage={page === 'manage'} />}
-      {!viewer && !error && <p role="status">Checking your session…</p>}
+      {status === 'error' && <p role="alert">Unable to load your dashboard. Refresh to try again.</p>}
       {error && <p role="alert">{error}</p>}
     </main>
     <GatherFooter dashboard />
@@ -297,7 +281,7 @@ function SlugRoute() {
 }
 
 export function App() {
-  return <BrowserRouter>
+  return <BrowserRouter><SessionProvider>
     <ScrollToTopOnNavigate />
     <Routes>
       <Route path={appRoutes.home} element={<Landing />} />
@@ -311,5 +295,5 @@ export function App() {
       <Route path="/:slug" element={<SlugRoute />} />
       <Route path="*" element={<Navigate to={appRoutes.home} replace />} />
     </Routes>
-  </BrowserRouter>
+  </SessionProvider></BrowserRouter>
 }

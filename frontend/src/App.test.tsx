@@ -18,6 +18,7 @@ it('links the landing page to login and registration', async () => {
   fireEvent.click(screen.getByRole('link', { name: 'Register' }))
   expect(await screen.findByLabelText('Email')).toBeVisible()
   expect(window.location.pathname).toBe('/register')
+  expect(vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/auth/me')).toHaveLength(1)
 })
 
 it.each([
@@ -41,11 +42,23 @@ it.each([
   expect(window.location.pathname).toBe('/dashboard')
 })
 
-it.each(['/login', '/register'])('waits for the session before showing the form on %s', path => {
+it.each(['/login', '/register'])('shows the form immediately but blocks submission until the session resolves on %s', path => {
   window.history.replaceState(null, '', path)
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
   render(<App />)
-  expect(screen.queryByLabelText('Password')).toBeNull()
+  expect(screen.queryByText(/checking your session/i)).toBeNull()
+  expect(screen.getByLabelText('Password')).toBeVisible()
+  expect(screen.getByRole('button', { name: /log in|create account/i })).toBeDisabled()
+})
+
+it('keeps the dashboard shell visible without exposing protected actions during a session check', () => {
+  window.history.replaceState(null, '', '/dashboard')
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+  render(<App />)
+  expect(screen.getByRole('banner')).toBeVisible()
+  expect(screen.queryByText(/checking your session/i)).toBeNull()
+  expect(screen.queryByRole('link', { name: /create event/i })).toBeNull()
+  expect(fetch).toHaveBeenCalledTimes(1)
 })
 
 it.each([
@@ -63,12 +76,13 @@ it.each([
   expect(screen.queryByLabelText('Password')).toBeNull()
 })
 
-it.each(['/login', '/register'])('keeps the form closed when the network is offline on %s', async path => {
+it.each(['/login', '/register'])('blocks submission when the network is offline on %s', async path => {
   window.history.replaceState(null, '', path)
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
   render(<App />)
   expect(await screen.findByRole('alert')).toBeVisible()
-  expect(screen.queryByLabelText('Password')).toBeNull()
+  expect(screen.getByLabelText('Password')).toBeVisible()
+  expect(screen.getByRole('button', { name: /log in|create account/i })).toBeDisabled()
 })
 
 it.each(['/login', '/register'])('does not treat a failed session check as a guest on %s', async path => {
@@ -76,7 +90,8 @@ it.each(['/login', '/register'])('does not treat a failed session check as a gue
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })))
   render(<App />)
   expect(await screen.findByRole('alert')).toBeVisible()
-  expect(screen.queryByLabelText('Password')).toBeNull()
+  expect(screen.getByLabelText('Password')).toBeVisible()
+  expect(screen.getByRole('button', { name: /log in|create account/i })).toBeDisabled()
 })
 
 it('restores guest access after logging out', async () => {

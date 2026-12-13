@@ -1,3 +1,4 @@
+import { useSessionExpired } from './useSignedIn'
 import { appRoutes } from '../../backend/src/shared/routes'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { BookingDialog } from './BookingDialog'
@@ -141,7 +142,7 @@ function DiscoverBookButton({ event, refreshing, onOpen }: { event: EventData; r
 }
 
 function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => void; saved: () => void }) {
-  const navigate = useNavigate()
+  const expireSession = useSessionExpired()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const current = action.kind === 'create' ? undefined : action.event
@@ -172,7 +173,7 @@ function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => 
         payload = { seats: Number(form.get('seats')) }
       }
       const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-      if (response.status === 401) { navigate(appRoutes.login, { replace: true }); return }
+      if (response.status === 401) { expireSession(); return }
       await readResponse(response)
       saved()
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to save changes') }
@@ -274,7 +275,7 @@ export function CreateEvent() {
 }
 
 export function Events({ manage }: { manage: boolean }) {
-  const navigate = useNavigate()
+  const expireSession = useSessionExpired()
   const [confirmation, setConfirmation] = useState('')
   const [action, setAction] = useState<Action | null>(null)
   const [catalogue, setCatalogue] = useState<EventData[]>([])
@@ -306,7 +307,7 @@ export function Events({ manage }: { manage: boolean }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tickets }),
       })
-      if (response.status === 401) { navigate(appRoutes.login, { replace: true }); return }
+      if (response.status === 401) { expireSession(); return }
       if (response.status === 409) refreshEvents()
       await readResponse(response)
       const bookedId = bookingEvent.id
@@ -332,7 +333,7 @@ export function Events({ manage }: { manage: boolean }) {
           manage ? [] : loadBookings(signal),
         ])
         if (signal.aborted) return
-        if (response.status === 401) { navigate(appRoutes.login, { replace: true }); return }
+        if (response.status === 401) { expireSession(); return }
         await readResponse(response)
         const data: EventData[] = await response.json()
         const bookedIds = new Set(history.filter(row => row.remainingTickets > 0).map(row => row.event.id))
@@ -344,13 +345,13 @@ export function Events({ manage }: { manage: boolean }) {
       } catch (err) {
         if (controller.signal.aborted) return
         setBookingEvent(null)
-        if (err instanceof Response && err.status === 401) navigate(appRoutes.login, { replace: true })
+        if (err instanceof Response && err.status === 401) expireSession()
         else setError(err instanceof Error ? err.message : 'Unable to load events')
       }
     }
     void load()
     return () => controller.abort()
-  }, [url, revision, navigate, manage, query])
+  }, [url, revision, expireSession, manage, query])
   const counts = new Map<string, number>()
   for (const event of catalogue) counts.set(event.category, (counts.get(event.category) ?? 0) + 1)
 
