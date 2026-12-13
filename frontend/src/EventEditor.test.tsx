@@ -86,7 +86,7 @@ it('saves the selected venue, photo and description with the local schedule conv
   const venue = screen.getByRole('combobox', { name: /venue/i })
   fireEvent.change(venue, { target: { value: 'Town Hall' } })
   const suggestion = await screen.findByRole('option', { name: /Town Hall.*Kolkata/i })
-  expect(decodeURIComponent(search.mock.calls.at(-1)![0].replaceAll('+', ' '))).toContain('Town Hall')
+  expect(search).toHaveBeenCalledWith('/api/locations?q=Town+Hall')
   fireEvent.click(suggestion)
   clickButton(/image/i)
   const gallery = within(screen.getByRole('dialog'))
