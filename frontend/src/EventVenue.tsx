@@ -30,15 +30,19 @@ export function EventVenue({ initialVenue = '' }: { initialVenue?: string }) {
     const { signal } = controller
     const timer = window.setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ q: query.trim(), limit: '6', lang: 'en' })
-        const response = await fetch(`https://photon.komoot.io/api/?${params}`, { signal })
+        const params = new URLSearchParams({ q: query.trim() })
+        const response = await fetch(`/api/locations?${params}`, { signal })
         if (!response.ok) throw new Error('Location search failed')
-        const data: { features: Place[] } = await response.json()
+        const data: { features: Place[]; source?: string } = await response.json()
         if (signal.aborted) return
         const labels = [...new Set(data.features.map(locationLabel).filter(Boolean))]
         setActive(-1)
         setOptions(labels)
-        setMessage(labels.length ? '' : 'No locations found. Try another name or address.')
+        if (data.source === 'open-meteo') {
+          setMessage(labels.length ? 'City results only · Open-Meteo / GeoNames' : 'Venue search unavailable. Try a city name.')
+        } else {
+          setMessage(labels.length ? '' : 'No locations found. Try another name or address.')
+        }
       } catch {
         if (signal.aborted) return
         setOptions([])
