@@ -7,7 +7,7 @@ import { CreateEvent, Events } from './Events'
 import { MyBookings } from './MyBookings'
 
 import { EventCalendarPage } from './EventCalendarPage'
-import { GatherEmblem } from './GatherEmblem'
+import { GatherWordmark } from './GatherEmblem'
 import { Landing } from './Landing'
 import { computeSkyGradient } from './skyGradient'
 import { useSessionStatus } from './useSignedIn'
@@ -33,7 +33,7 @@ function ScrollToTopOnNavigate() {
 
 function Header({ children }: { children: React.ReactNode }) {
   return <header className="account-header">
-    <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherEmblem /></Link>
+    <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherWordmark /></Link>
     <nav aria-label="Account">{children}</nav>
   </header>
 }
@@ -243,7 +243,7 @@ function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create'
   return <div id="top" className="gather-landing account-page dashboard-page" data-page={page}>
     <div className="dashboard-sky" style={{ background: skyGradient }} aria-hidden="true" />
     <header className={showDivider ? 'dashboard-header show-divider' : 'dashboard-header'}>
-      <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherEmblem /></Link>
+      <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherWordmark /></Link>
       <div className="dashboard-header-main">
         <nav aria-label="Dashboard">
           <Link to="/dashboard" aria-label="Events" aria-current={page === 'events' ? 'page' : undefined}>

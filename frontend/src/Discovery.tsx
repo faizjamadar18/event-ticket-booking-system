@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { EVENT_CATEGORIES } from './data/categories'
 import { GatherCard } from './GatherCard'
-import { GatherEmblem } from './GatherEmblem'
+import { GatherWordmark } from './GatherEmblem'
 
 export function CategoryGrid({
   counts,
@@ -64,10 +64,7 @@ export function GatherFooter({ dashboard = false, accountLink }: { dashboard?: b
       <div className="gather-footer-inner">
         <div className="gather-footer-content">
           <div className="gather-footer-left">
-            <Link className="gather-footer-wordmark" to="/" aria-label="Gather Home">
-              <span>gather</span>
-              <GatherEmblem size={14} />
-            </Link>
+            <Link className="gather-footer-wordmark" to="/" aria-label="Gather Home"><GatherWordmark /></Link>
 
             <div className="gather-footer-links">
               {dashboard ? <>

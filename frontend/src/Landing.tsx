@@ -9,7 +9,7 @@ import { GatherCard } from './GatherCard'
 import { EventCardSummary, EventCardTop } from './EventCard'
 import { usePublicEvents } from './publicEvents'
 import { useSignedIn } from './useSignedIn'
-import { GatherEmblem } from './GatherEmblem'
+import { GatherWordmark } from './GatherEmblem'
 import './landing.css'
 
 export function Landing() {
@@ -27,15 +27,13 @@ export function Landing() {
   const accountLink = signedIn ? { to: '/dashboard', children: 'Dashboard' } : { to: '/login', children: 'Sign in' }
 
   return (
-    <div id="top" className="gather-landing">
+    <div id="top" className="gather-landing gather-home">
       <a href="#main-content" className="gather-skip-link">
         Skip to Content
       </a>
 
       <header className="gather-topnav">
-        <Link className="gather-brand-logo" to="/" aria-label="Gather Home">
-          <GatherEmblem size={20} />
-        </Link>
+        <Link className="gather-brand-logo" to="/" aria-label="Gather Home"><GatherWordmark /></Link>
 
         {signedIn !== null && <Link className="gather-signin-btn" {...accountLink} />}
       </header>

@@ -1,3 +1,4 @@
+import { GatherEmblem, GatherWordmark } from './GatherEmblem'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ShimmerBlock, ShimmerText } from './components/Shimmer'
@@ -5,15 +6,6 @@ import type { EventCategoryMeta } from './data/categories'
 import { eventDateRange, usePublicEvents } from './publicEvents'
 import { useSignedIn } from './useSignedIn'
 import './category-page.css'
-
-function GatherMark({ size = 20 }: { size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.1" />
-      <circle cx="12" cy="12" r="3.4" fill="currentColor" />
-    </svg>
-  )
-}
 
 function formatNavClock(): string {
   try {
@@ -56,9 +48,7 @@ function CategoryCover({ category }: { category: EventCategoryMeta }) {
 function CategoryNav({ clock, signedIn }: { clock: string; signedIn: boolean | null }) {
   return (
     <header className="gather-cat-nav">
-      <Link className="gather-cat-nav-brand" to="/" aria-label="Gather Home">
-        <GatherMark size={20} />
-      </Link>
+      <Link className="gather-cat-nav-brand" to="/" aria-label="Gather Home"><GatherWordmark /></Link>
 
       <div className="gather-cat-nav-right">
         {clock && <span className="gather-cat-nav-clock">{clock}</span>}
@@ -86,8 +76,7 @@ function CategoryFooter({ shareUrl }: { shareUrl: string }) {
         <div className="gather-cat-footer-content">
           <div className="gather-cat-footer-left">
             <Link className="gather-cat-footer-logo" to="/" aria-label="Gather Home">
-              <span>gather</span>
-              <GatherMark size={14} />
+              <GatherWordmark />
             </Link>
 
             <div className="gather-cat-footer-links">
@@ -315,7 +304,7 @@ export function CategoryPage({ category }: { category: EventCategoryMeta }) {
                           {event.image ? (
                             <img src={event.image} alt="" loading="lazy" />
                           ) : (
-                            <GatherMark size={20} />
+                            <GatherEmblem />
                           )}
                         </div>
 

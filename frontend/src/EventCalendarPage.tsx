@@ -1,3 +1,4 @@
+import { GatherWordmark } from './GatherEmblem'
 import { useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BookingDialog } from './BookingDialog'
@@ -34,12 +35,7 @@ function formatNavClock(): string {
 function EventCalendarNav({ clock, signedIn }: { clock: string; signedIn: boolean | null }) {
   return (
     <header className="gather-cal-nav">
-      <Link className="gather-cal-nav-brand" to="/" aria-label="Gather Home">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.1" />
-          <circle cx="12" cy="12" r="3.4" fill="currentColor" />
-        </svg>
-      </Link>
+      <Link className="gather-cal-nav-brand" to="/" aria-label="Gather Home"><GatherWordmark /></Link>
 
       <div className="gather-cal-nav-right">
         {clock && <span className="gather-cal-nav-clock">{clock}</span>}
