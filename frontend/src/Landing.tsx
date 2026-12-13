@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ClosingMatrix } from './components/ClosingMatrix'
 import { ShimmerBlock, ShimmerText } from './components/Shimmer'
@@ -14,6 +14,12 @@ import './landing.css'
 
 export function Landing() {
   const { events, error } = usePublicEvents(8)
+  const [showLoading, setShowLoading] = useState(false)
+  useEffect(() => {
+    if (events || error) return
+    const timer = window.setTimeout(() => setShowLoading(true), 250)
+    return () => window.clearTimeout(timer)
+  }, [events, error])
   const closingRef = useRef<HTMLDivElement>(null)
   const signedIn = useSignedIn()
   const registerTo = signedIn ? '/dashboard' : '/register'
@@ -50,14 +56,14 @@ export function Landing() {
                   <>
                     <span className="gather-sr-only" role="status">Loading events…</span>
                     <div className="gather-major-grid" aria-busy="true" aria-hidden="true">
-                      {[0, 1, 2, 3].map((slot) => (
+                      {Array.from({ length: 8 }, (_, slot) => showLoading ? (
                         <div className="gather-major-shimmer-card" key={slot}>
                           <ShimmerBlock width="3rem" height="3rem" radius="0.625rem" />
                           <ShimmerText width="48%" fontSize="0.8125rem" lineHeight={1.35} />
                           <ShimmerText width="82%" fontSize="1.03125rem" lineHeight={1.32} />
                           <ShimmerText width="64%" fontSize="0.8125rem" lineHeight={1.35} />
                         </div>
-                      ))}
+                      ) : <div className="gather-major-reserved" key={slot} />)}
                     </div>
                   </>
                 )}

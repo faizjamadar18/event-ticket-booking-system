@@ -6,6 +6,14 @@ export type PublicEvent = {
   endsAt?: string; timeZone?: string; description?: string; image?: string
 }
 
+type Preload<T> = { request: Promise<T | null>; data?: T }
+
+declare global {
+  interface Window {
+    landingEvents?: Preload<PublicEvent[]>
+  }
+}
+
 export function eventDateRange(event: PublicEvent) {
   const format = new Intl.DateTimeFormat('en-US', {
     month: 'short', day: 'numeric', timeZone: event.timeZone,
@@ -14,12 +22,24 @@ export function eventDateRange(event: PublicEvent) {
   return event.endsAt ? format.formatRange(start, new Date(event.endsAt)) : format.format(start)
 }
 
-function usePublicData<T>(url: string) {
-  const [result, setResult] = useState<{ url: string; data: T | null; error: string | null }>()
+function usePublicData<T>(url: string, preload?: Preload<T>) {
+  // Read an already completed request on the first render, before effects run.
+  const [result, setResult] = useState<{ url: string; data: T | null; error: string | null }>(
+    () => ({ url, data: preload?.data ?? null, error: null })
+  )
   useEffect(() => {
+    if (preload?.data) return
     const controller = new AbortController()
     async function load() {
       try {
+        if (preload) {
+          const data = await preload.request
+          if (controller.signal.aborted) return
+          if (data) {
+            setResult({ url, data, error: null })
+            return
+          }
+        }
         const response = await fetch(url, { signal: controller.signal, cache: 'no-store' })
         if (response.status === 404) {
           if (!controller.signal.aborted) setResult({ url, data: null, error: 'Event not found.' })
@@ -34,12 +54,19 @@ function usePublicData<T>(url: string) {
     }
     void load()
     return () => controller.abort()
-  }, [url])
-  return result?.url === url ? result : { data: null, error: null }
+  }, [url, preload])
+  return result.url === url ? result : { data: null, error: null }
 }
 
 export function usePublicEvents(recent?: number) {
-  const { data, error } = usePublicData<PublicEvent[]>('/api/public/events')
+  // Snapshot readiness so a request finishing between render and effect is still consumed.
+  const [preload] = useState(() =>
+    recent !== undefined && window.landingEvents ? { ...window.landingEvents } : undefined
+  )
+  useEffect(() => {
+    if (preload) delete window.landingEvents
+  }, [preload])
+  const { data, error } = usePublicData<PublicEvent[]>('/api/public/events', preload)
   const events = useMemo(() => {
     if (!data || recent === undefined) return data
     // An ObjectId sorts by creation time, so the newest events come first.

@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Event Ticket Booking System</title>
+    <script>
+      // Start the public list before the app bundle and fonts finish loading.
+      if (location.pathname === '/') {
+        const preload = {}
+        preload.request = fetch('/api/public/events', { cache: 'no-store' })
+          .then(response => response.ok ? response.json() : null)
+          .then(events => {
+            if (!Array.isArray(events)) return null
+            preload.data = events
+            return events
+          })
+          .catch(() => null)
+        window.landingEvents = preload
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
