@@ -31,6 +31,16 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('links both the booking title and thumbnail to the assigned event slug', async () => {
+  const event = { id: 'event-1', slug: 'jazz-quartet-2', name: 'Jazz Quartet', startsAt: '2031-01-10T12:00:00Z' }
+  visit('/my-bookings', () => Response.json([{
+    id: 'booking-1', event, tickets: 2, totalPrice: 25.5, bookedAt: '2030-12-10T12:00:00Z', status: 'confirmed',
+  }]), { getEvents: () => Response.json([{ ...event, image: '/images/hero/concert.jpg' }]) })
+  const card = within(await screen.findByRole('article', { name: event.name }))
+  const links = await card.findAllByRole('link', { hidden: true })
+  expect(links.map(link => link.getAttribute('href'))).toEqual(['/jazz-quartet-2', '/jazz-quartet-2'])
+})
+
 it('shows confirmed tickets and their value on the Events dashboard', async () => {
   visit('/dashboard', () => Response.json([
     {

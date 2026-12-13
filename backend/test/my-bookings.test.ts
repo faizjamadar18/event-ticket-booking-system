@@ -47,6 +47,16 @@ it('returns an empty list for an attendee without bookings even when others have
   await newcomer.get(path).expect(200, [])
 })
 
+it('includes the event slug alongside its ID on both confirmed and cancelled bookings', async () => {
+  const { body } = await owner.get(path).expect(200)
+  for (const row of [confirmed, cancelled]) {
+    expect(body).toContainEqual(expect.objectContaining({
+      id: row._id.toHexString(),
+      event: expect.objectContaining({ id: workshopId.toHexString(), slug: 'print-workshop' }),
+    }))
+  }
+})
+
 it('returns every booking belonging to the session owner with its stored price, time, status and event', async () => {
   const response = await owner.get(path).query({ user: otherEmail }).expect(200)
   const workshop = expect.objectContaining({ id: workshopId.toHexString(), name: 'Print workshop', startsAt: futureStart.toISOString() })

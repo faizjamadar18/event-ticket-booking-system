@@ -3,15 +3,15 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
 
 const jazz = {
-  id: '648ac708ef11223344556677', name: 'Jazz on the Pier', category: 'Concert',
+  id: '648ac708ef11223344556677', slug: 'jazz-on-the-pier-2', name: 'Jazz on the Pier', category: 'Concert',
   venue: 'Pier 17, New York', startsAt: '2032-05-13T00:00:00Z', timeZone: 'America/New_York',
   description: 'A waterfront sunset set.', image: '/images/hero/concert.jpg',
   ticketPrice: 375, seatsAvailable: 5,
 }
 const events = [
   jazz,
-  { ...jazz, id: '648ac708ef11223344556678', name: 'Supper Club', category: 'Food & Drink' },
-  { ...jazz, id: '648ac708ef11223344556679', name: 'Noon Quartet', seatsAvailable: 0 },
+  { ...jazz, id: '648ac708ef11223344556678', slug: 'supper-club', name: 'Supper Club', category: 'Food & Drink' },
+  { ...jazz, id: '648ac708ef11223344556679', slug: 'noon-quartet', name: 'Noon Quartet', seatsAvailable: 0 },
 ]
 
 function visit(path: string, status = 200) {
@@ -32,7 +32,7 @@ afterEach(() => {
 it('lists and counts only matching public events including sold-out concerts', async () => {
   visit('/concert')
   const card = await screen.findByRole('link', { name: /Jazz on the Pier/ })
-  expect(card).toHaveAttribute('href', '/' + jazz.id)
+  expect(card).toHaveAttribute('href', '/' + jazz.slug)
   expect(card).toHaveTextContent(jazz.venue)
   expect(card).toHaveTextContent(/May 12|12 May/)
   expect(card).toHaveTextContent(jazz.description)

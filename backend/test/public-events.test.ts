@@ -27,25 +27,30 @@ beforeAll(async () => {
   })
   const afternoon = await Event.create({ ...matinee, eventCode: 'MATINEE' })
   const past = await Event.create({
-    ...concert, eventCode: 'PAST', startsAt: '2001-06-21T23:30:00Z', endsAt: '2001-06-22T01:00:00Z',
+    ...concert, name: 'Past Show', eventCode: 'PAST', startsAt: '2001-06-21T23:30:00Z', endsAt: '2001-06-22T01:00:00Z',
   })
   concertId = evening._id.toHexString()
   matineeId = afternoon._id.toHexString()
   pastId = past._id.toHexString()
 })
 
+it('resolves an existing event by its old ID and its canonical slug before browsing the list', async () => {
+  const expected = { ...concert, id: concertId, slug: 'harbour-sessions' }
+  await request(app).get('/api/public/events/' + concertId).expect(200, expected)
+  await request(app).get('/api/public/events/' + expected.slug).expect(200, expected)
+})
+
 it('lists upcoming events in start order for visitors, including sold-out events, with only display fields', async () => {
-  const expected = [{ ...matinee, id: matineeId }, { ...concert, id: concertId }]
+  const expected = [
+    { ...matinee, id: matineeId, slug: 'harbour-matinee' },
+    { ...concert, id: concertId, slug: 'harbour-sessions' },
+  ]
   await request(app).get('/api/public/events').expect(200, expected)
   await request(app).get('/api/public/events?scope=all').expect(200, expected)
 })
 
-it('returns a single upcoming event by ID without exposing the event code or bookings', async () => {
-  await request(app).get('/api/public/events/' + concertId).expect(200, { ...concert, id: concertId })
-})
-
-it('returns JSON 404 responses for past, missing and malformed public event IDs', async () => {
-  for (const id of [pastId, '000000000000000000000000', 'invalid']) {
+it('returns JSON 404 responses for past or missing public event IDs and slugs', async () => {
+  for (const id of [pastId, 'past-show', '000000000000000000000000', 'invalid']) {
     await request(app).get('/api/public/events/' + id).expect(404).expect('Content-Type', /json/)
   }
 })

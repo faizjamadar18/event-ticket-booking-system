@@ -25,6 +25,40 @@ beforeAll(async () => {
 
 beforeEach(async () => { await Event.deleteMany({}) })
 
+it('normalizes event names and keeps the original link after an ID-based edit', async () => {
+  const created = await admin.post('/api/events').send({ ...jazz, name: 'Courtyard: JAZZ  Quartet!' }).expect(201)
+  const { id } = created.body
+  const slug = 'courtyard-jazz-quartet'
+  expect(created.body.slug).toBe(slug)
+  const edited = await admin.put('/api/events/' + id).send({ ...jazz, name: 'Evening Jazz' }).expect(200)
+  expect(edited.body).toMatchObject({ id, slug })
+  const search = await guest.get('/api/events/search').query({ name: 'Evening' }).expect(200)
+  expect(search.body).toEqual([edited.body])
+  const linked = await request(app).get('/api/public/events/' + slug).expect(200)
+  expect(linked.body).toMatchObject({ id, slug, name: 'Evening Jazz' })
+})
+
+it('assigns distinct links for concurrent events with the same name', async () => {
+  const results = await Promise.all(['A', 'B'].map(eventCode =>
+    admin.post('/api/events').send({ ...jazz, eventCode }).expect(201)
+  ))
+  expect(results.map(result => result.body.slug).sort()).toEqual(['courtyard-jazz', 'courtyard-jazz-2'])
+  for (const { body } of results) {
+    const linked = await request(app).get('/api/public/events/' + body.slug).expect(200)
+    expect(linked.body.id).toBe(body.id)
+  }
+})
+
+it.each(['Dashboard', 'Login', 'Register', 'My Bookings', 'Food', 'Arts Culture', 'Tech', 'API',
+  '0123456789abcdef01234567', '!!!'])('chooses a usable link for "%s" without shadowing routes or IDs', async name => {
+  const { body } = await admin.post('/api/events').send({ ...jazz, name }).expect(201)
+  expect(body.slug).toEqual(expect.stringMatching(/^[a-z0-9]+(?:-[a-z0-9]+)*$/))
+  expect(body.slug).not.toMatch(/^[a-f0-9]{24}$/)
+  expect(body.slug).not.toBe(name.toLowerCase().replaceAll(' ', '-'))
+  const linked = await request(app).get('/api/public/events/' + body.slug).expect(200)
+  expect(linked.body.id).toBe(body.id)
+})
+
 it('requires a valid session to browse upcoming events', async () => {
   await request(app).get('/api/events').expect(401)
   await guest.get('/api/events').expect(200, [])
@@ -48,7 +82,7 @@ it('restricts management to admins and validates edits before changing an event'
   await admin.put(url).send({ ...jazz, startsAt: 'not a date' }).expect(400)
   await admin.post(url + '/add-seats').send({ seats: -1 }).expect(400)
   const events = await guest.get('/api/events').expect(200)
-  expect(events.body).toContainEqual({ ...jazz, id: created.body.id })
+  expect(events.body).toContainEqual({ ...jazz, id: created.body.id, slug: created.body.slug })
   await admin.put(url).send({ ...jazz, name: 'Evening Jazz' }).expect(200)
   const seats = await admin.post(url + '/add-seats').send({ seats: 3 }).expect(200)
   expect(seats.body).toMatchObject({ name: 'Evening Jazz', seatsAvailable: 43 })
@@ -68,7 +102,7 @@ it('persists the selected venue, description, hero image and zoned schedule acro
   const expected = { ...edited, id, startsAt: '2090-06-03T18:00:00.000Z', endsAt: '2090-06-03T19:00:00.000Z' }
   const updated = await admin.put('/api/events/' + id).send(edited).expect(200)
   expect(updated.body).toMatchObject(expected)
-  expect((await guest.get('/api/events').expect(200)).body).toContainEqual(expected)
+  expect((await guest.get('/api/events').expect(200)).body).toContainEqual({ ...expected, slug: created.body.slug })
 })
 
 const categories = [
@@ -82,7 +116,7 @@ it.each(categories)('accepts %s on creation and saves a category change', async 
   const next = categories[(categories.indexOf(category) + 1) % categories.length]
   const edited = { ...jazz, category: next }
   await admin.put('/api/events/' + created.body.id).send(edited).expect(200)
-  await guest.get('/api/events').expect(200, [{ ...edited, id: created.body.id }])
+  await guest.get('/api/events').expect(200, [{ ...created.body, ...edited }])
 })
 
 it.each([undefined, '   ', 'Workshop', 'concert'])('rejects category %j on creation without saving an event', async category => {

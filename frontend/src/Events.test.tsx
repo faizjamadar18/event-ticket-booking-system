@@ -27,6 +27,16 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it.each(['user', 'admin'] as const)('links the %s event card using the assigned slug', async role => {
+  visitDashboard(role, () => Response.json([{ ...workshop, slug: 'print-club-2' }]))
+  if (role === 'admin') {
+    fireEvent.click(await screen.findByRole('link', { name: /Manage events/ }))
+    await screen.findByRole('button', { name: 'Edit' })
+  }
+  const card = await screen.findByRole('article', { name: workshop.name })
+  expect(within(card).getByRole('link', { name: workshop.name })).toHaveAttribute('href', '/print-club-2')
+})
+
 it('shows upcoming events with their venue, price and availability to a signed-in attendee', async () => {
   visitDashboard('user', url => {
     expect(url).toBe('/api/events')
