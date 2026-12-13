@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { appRoutes } from '../../backend/src/shared/routes'
 import { CategoryPage } from './CategoryPage'
 import { findCategoryBySlug } from './data/categories'
 import { GatherFooter } from './Discovery'
@@ -33,7 +34,7 @@ function ScrollToTopOnNavigate() {
 
 function Header({ children }: { children: React.ReactNode }) {
   return <header className="account-header">
-    <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherWordmark /></Link>
+    <Link to={appRoutes.home} className="gather-brand-logo" aria-label="Gather home"><GatherWordmark /></Link>
     <nav aria-label="Account">{children}</nav>
   </header>
 }
@@ -77,7 +78,7 @@ function AuthCardIcon({ register }: { register: boolean }) {
 
 function GuestPage({ register }: { register: boolean }) {
   const status = useSessionStatus()
-  if (status === 'authenticated') return <Navigate to="/dashboard" replace />
+  if (status === 'authenticated') return <Navigate to={appRoutes.dashboard} replace />
   if (status === 'checking') return <p role="status">Checking your session…</p>
   if (status === 'error') return <p role="alert">Unable to verify your session. Refresh to try again.</p>
   return <AuthForm register={register} />
@@ -94,7 +95,7 @@ function AuthForm({ register }: { register: boolean }) {
   const demo = params.get('demo')
   const demoEmail = register ? '' : demo === 'admin' ? 'admin@example.test' : demo === 'user' ? 'user@example.test' : ''
   function demoPath(role: 'admin' | 'user') {
-    return `/login${authQuery}${selectedEvent ? '&' : '?'}demo=${role}`
+    return `${appRoutes.login}${authQuery}${selectedEvent ? '&' : '?'}demo=${role}`
   }
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -110,7 +111,7 @@ function AuthForm({ register }: { register: boolean }) {
         body: JSON.stringify({ email: fields.get('email'), password: fields.get('password') }),
       })
       if (response.ok) {
-        navigate(selectedEvent ? `/${selectedEvent}` : '/dashboard', { replace: true })
+        navigate(selectedEvent ? `/${selectedEvent}` : appRoutes.dashboard, { replace: true })
       } else {
         const details = await response.json().catch(() => ({}))
         setError(details.error || 'Unable to complete the request. Please try again.')
@@ -123,8 +124,8 @@ function AuthForm({ register }: { register: boolean }) {
   return <div className="gather-landing account-page auth-page">
     <div className="auth-ambient-bg" aria-hidden="true" />
     <Header>
-      <Link to="/">Discover Events</Link>
-      <Link to={(register ? '/login' : '/register') + authQuery}>{register ? 'Sign in' : 'Register'}</Link>
+      <Link to={appRoutes.home}>Discover Events</Link>
+      <Link to={(register ? appRoutes.login : appRoutes.register) + authQuery}>{register ? 'Sign in' : 'Register'}</Link>
     </Header>
     <main className="auth-main">
       <section className="auth-card" aria-labelledby="auth-card-heading">
@@ -216,7 +217,7 @@ function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create'
       try {
         const response = await fetch('/api/auth/me', { cache: 'no-store' })
         if (!active) return
-        if (response.status === 401) navigate('/login', { replace: true })
+        if (response.status === 401) navigate(appRoutes.login, { replace: true })
         else if (response.ok) {
           const account = await response.json()
           if (active) setViewer(account)
@@ -233,24 +234,24 @@ function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create'
     try {
       const response = await fetch('/api/auth/logout', { method: 'POST' })
       if (!response.ok) throw new Error()
-      navigate('/', { replace: true })
+      navigate(appRoutes.home, { replace: true })
     } catch { setError('Could not log out. Please try again.') }
   }
   const admin = viewer?.role === 'admin'
   if (viewer && !admin && (page === 'create' || page === 'manage')) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to={appRoutes.dashboard} replace />
   }
   return <div id="top" className="gather-landing account-page dashboard-page" data-page={page}>
     <div className="dashboard-sky" style={{ background: skyGradient }} aria-hidden="true" />
     <header className={showDivider ? 'dashboard-header show-divider' : 'dashboard-header'}>
-      <Link to="/" className="gather-brand-logo" aria-label="Gather home"><GatherWordmark /></Link>
+      <Link to={appRoutes.home} className="gather-brand-logo" aria-label="Gather home"><GatherWordmark /></Link>
       <div className="dashboard-header-main">
         <nav aria-label="Dashboard">
-          <Link to="/dashboard" aria-label="Events" aria-current={page === 'events' ? 'page' : undefined}>
+          <Link to={appRoutes.dashboard} aria-label="Events" aria-current={page === 'events' ? 'page' : undefined}>
             <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v4a2 2 0 0 0 0 4v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 0 0-4V6a2 2 0 0 1 2-2ZM14 4v4m0 3v2m0 3v4"/></svg>
             <span className="dashboard-nav-label">Events</span>
           </Link>
-          <Link to="/dashboard/discover" aria-label="Discover" aria-current={page === 'discover' ? 'page' : undefined}>
+          <Link to={appRoutes.discover} aria-label="Discover" aria-current={page === 'discover' ? 'page' : undefined}>
             <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></svg>
             <span className="dashboard-nav-label">Discover</span>
           </Link>
@@ -258,11 +259,11 @@ function Dashboard({ page }: { page: 'events' | 'discover' | 'manage' | 'create'
         {viewer && <div className="dashboard-actions">
           <span className="dashboard-clock" aria-hidden="true">{clock}</span>
           {admin && <>
-            <Link to="/dashboard/create" className="dashboard-create-link" aria-current={page === 'create' ? 'page' : undefined}>
+            <Link to={appRoutes.create} className="dashboard-create-link" aria-current={page === 'create' ? 'page' : undefined}>
               <span className="dashboard-action-full">Create Event</span>
               <span className="dashboard-action-short">Create</span>
             </Link>
-            <Link to="/dashboard/manage" aria-current={page === 'manage' ? 'page' : undefined}>
+            <Link to={appRoutes.manage} aria-current={page === 'manage' ? 'page' : undefined}>
               <span className="dashboard-action-full">Manage events</span>
               <span className="dashboard-action-short">Manage</span>
             </Link>
@@ -299,16 +300,16 @@ export function App() {
   return <BrowserRouter>
     <ScrollToTopOnNavigate />
     <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<GuestPage key="login" register={false} />} />
-      <Route path="/register" element={<GuestPage key="register" register />} />
-      <Route path="/dashboard" element={<Dashboard page="events" />} />
-      <Route path="/my-bookings" element={<Dashboard page="events" />} />
-      <Route path="/dashboard/discover" element={<Dashboard page="discover" />} />
-      <Route path="/dashboard/manage" element={<Dashboard page="manage" />} />
-      <Route path="/dashboard/create" element={<Dashboard page="create" />} />
+      <Route path={appRoutes.home} element={<Landing />} />
+      <Route path={appRoutes.login} element={<GuestPage key="login" register={false} />} />
+      <Route path={appRoutes.register} element={<GuestPage key="register" register />} />
+      <Route path={appRoutes.dashboard} element={<Dashboard page="events" />} />
+      <Route path={appRoutes.myBookings} element={<Dashboard page="events" />} />
+      <Route path={appRoutes.discover} element={<Dashboard page="discover" />} />
+      <Route path={appRoutes.manage} element={<Dashboard page="manage" />} />
+      <Route path={appRoutes.create} element={<Dashboard page="create" />} />
       <Route path="/:slug" element={<SlugRoute />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to={appRoutes.home} replace />} />
     </Routes>
   </BrowserRouter>
 }

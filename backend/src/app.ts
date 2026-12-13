@@ -2,10 +2,11 @@ import express from 'express'
 import { auth } from './auth.js'
 import { bookings } from './bookings.js'
 import { events, publicEvents } from './events.js'
+import { apiPrefix } from './shared/routes.js'
 
 export const app = express()
 app.use(express.json())
-app.use('/api/auth', auth)
-app.use('/api/public/events', publicEvents)
-app.use('/api/events', events)
-app.use('/api/bookings', bookings)
+app.use(`${apiPrefix}/auth`, auth)
+app.use(`${apiPrefix}/public/events`, publicEvents)
+app.use(`${apiPrefix}/events`, events)
+app.use(`${apiPrefix}/bookings`, bookings)

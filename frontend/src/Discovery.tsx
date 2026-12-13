@@ -1,3 +1,4 @@
+import { appRoutes } from '../../backend/src/shared/routes'
 import { Link } from 'react-router-dom'
 import { EVENT_CATEGORIES } from './data/categories'
 import { GatherCard } from './GatherCard'
@@ -64,18 +65,18 @@ export function GatherFooter({ dashboard = false, accountLink }: { dashboard?: b
       <div className="gather-footer-inner">
         <div className="gather-footer-content">
           <div className="gather-footer-left">
-            <Link className="gather-footer-wordmark" to="/" aria-label="Gather Home"><GatherWordmark /></Link>
+            <Link className="gather-footer-wordmark" to={appRoutes.home} aria-label="Gather Home"><GatherWordmark /></Link>
 
             <div className="gather-footer-links">
               {dashboard ? <>
-                <Link to="/dashboard/discover">Discover</Link>
-                <Link to="/dashboard">Events</Link>
-                <Link to="/dashboard/discover#categories">Categories</Link>
-                <Link to="/my-bookings">Bookings</Link>
+                <Link to={appRoutes.discover}>Discover</Link>
+                <Link to={appRoutes.dashboard}>Events</Link>
+                <Link to={appRoutes.discover + '#categories'}>Categories</Link>
+                <Link to={appRoutes.myBookings}>Bookings</Link>
               </> : <>
                 {accountLink}
-                <Link to="/dashboard">Host</Link>
-                <Link to="/my-bookings">Bookings</Link>
+                <Link to={appRoutes.dashboard}>Host</Link>
+                <Link to={appRoutes.myBookings}>Bookings</Link>
               </>}
             </div>
           </div>

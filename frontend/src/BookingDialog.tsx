@@ -1,3 +1,4 @@
+import { appRoutes } from '../../backend/src/shared/routes'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './booking-dialog.css'
@@ -139,7 +140,7 @@ export function BookingDialog({
                   : 'Book'}
           </button>
         ) : (
-          <Link className="gather-cal-book-btn" to="/login">
+          <Link className="gather-cal-book-btn" to={appRoutes.login}>
             Sign in to book
           </Link>
         )}

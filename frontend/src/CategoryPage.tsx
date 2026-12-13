@@ -1,3 +1,4 @@
+import { appRoutes } from '../../backend/src/shared/routes'
 import { GatherEmblem, GatherWordmark } from './GatherEmblem'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
@@ -48,19 +49,19 @@ function CategoryCover({ category }: { category: EventCategoryMeta }) {
 function CategoryNav({ clock, signedIn }: { clock: string; signedIn: boolean | null }) {
   return (
     <header className="gather-cat-nav">
-      <Link className="gather-cat-nav-brand" to="/" aria-label="Gather Home"><GatherWordmark /></Link>
+      <Link className="gather-cat-nav-brand" to={appRoutes.home} aria-label="Gather Home"><GatherWordmark /></Link>
 
       <div className="gather-cat-nav-right">
         {clock && <span className="gather-cat-nav-clock">{clock}</span>}
-        <Link className="gather-cat-nav-link" to="/">
+        <Link className="gather-cat-nav-link" to={appRoutes.home}>
           Discover Events
         </Link>
         {signedIn === true ? (
-          <Link className="gather-cat-nav-signin" to="/dashboard">
+          <Link className="gather-cat-nav-signin" to={appRoutes.dashboard}>
             Dashboard
           </Link>
         ) : signedIn === false ? (
-          <Link className="gather-cat-nav-signin" to="/login">
+          <Link className="gather-cat-nav-signin" to={appRoutes.login}>
             Sign in
           </Link>
         ) : null}
@@ -75,16 +76,16 @@ function CategoryFooter({ shareUrl }: { shareUrl: string }) {
       <div className="gather-cat-container">
         <div className="gather-cat-footer-content">
           <div className="gather-cat-footer-left">
-            <Link className="gather-cat-footer-logo" to="/" aria-label="Gather Home">
+            <Link className="gather-cat-footer-logo" to={appRoutes.home} aria-label="Gather Home">
               <GatherWordmark />
             </Link>
 
             <div className="gather-cat-footer-links">
-              <Link to="/#discover">Discover</Link>
-              <Link to="/#events">Events</Link>
-              <Link to="/#categories">Categories</Link>
-              <Link to="/dashboard">Host</Link>
-              <Link to="/my-bookings">Bookings</Link>
+              <Link to={appRoutes.home + '#discover'}>Discover</Link>
+              <Link to={appRoutes.home + '#events'}>Events</Link>
+              <Link to={appRoutes.home + '#categories'}>Categories</Link>
+              <Link to={appRoutes.dashboard}>Host</Link>
+              <Link to={appRoutes.myBookings}>Bookings</Link>
             </div>
           </div>
 
@@ -201,7 +202,7 @@ export function CategoryPage({ category }: { category: EventCategoryMeta }) {
   const navClock = formatNavClock()
   const signedIn = useSignedIn()
   const shareUrl = encodeURIComponent(
-    typeof window !== 'undefined' ? `${window.location.href}` : '/'
+    typeof window !== 'undefined' ? `${window.location.href}` : appRoutes.home
   )
 
   if (!error && !events) {
@@ -281,7 +282,7 @@ export function CategoryPage({ category }: { category: EventCategoryMeta }) {
             {!error && events && categoryEvents.length === 0 && (
               <div className="gather-cat-empty">
                 <p role="status">No upcoming events in {category.name} yet.</p>
-                <Link className="gather-cat-empty-link" to="/#events">
+                <Link className="gather-cat-empty-link" to={appRoutes.home + '#events'}>
                   Browse Upcoming Events
                 </Link>
               </div>

@@ -1,9 +1,8 @@
 import type { ReactElement } from 'react'
-import { eventCategories, type EventCategoryName } from '../../../backend/src/shared/eventCategories'
+import type { EventCategoryName } from '../../../backend/src/shared/eventCategories'
+import { categoryRoutes } from '../../../backend/src/shared/routes'
 
-export interface EventCategoryMeta {
-  slug: string
-  name: EventCategoryName
+interface CategoryPresentation {
   description: string
   tintColor: string
   heroImage: string
@@ -12,9 +11,10 @@ export interface EventCategoryMeta {
   coverKeywords?: string
 }
 
-const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
+export type EventCategoryMeta = CategoryPresentation & typeof categoryRoutes[number]
+
+const details: Record<EventCategoryName, CategoryPresentation> = {
   'Concert': {
-    slug: 'concert',
     description: 'Catch a local band, hear a jazz quartet up close, or join the crowd for an outdoor show.',
     tintColor: '#9864D8',
     heroImage: '/images/hero/concert.jpg',
@@ -22,7 +22,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     coverKeywords: 'Jazz\nLive music\nBands Festivals',
   },
   'Conference': {
-    slug: 'conference',
     description: 'Hear from keynote speakers, join panel discussions, and meet people in your field between sessions.',
     tintColor: '#4686CE',
     heroImage: '/images/hero/conference.jpg',
@@ -30,7 +29,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     coverKeywords: 'Talks\nKeynotes\nPanels Networking',
   },
   'Sports': {
-    slug: 'sports',
     description: 'Join a community race, play in a local tournament, or cheer on your team from the stands.',
     tintColor: '#65A64B',
     heroImage: '/images/hero/race.jpg',
@@ -38,7 +36,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     coverKeywords: 'Races\nTeam sports\nMatches Training',
   },
   'Theatre': {
-    slug: 'theatre',
     description: 'Find a seat for a new play, a touring musical, or an evening of one-act performances on a local stage.',
     tintColor: '#DC5973',
     // Stephen Leonardi, Pexels License — https://www.pexels.com/photo/red-theater-curtain-drapes-on-stage-35962860/
@@ -47,7 +44,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     coverKeywords: 'Plays\nMusicals\nDrama Comedy',
   },
   'Family': {
-    slug: 'family',
     description:
       'From parent walks to youth workshops, find neighborhood meetups, seasonal camps, and welcoming family gatherings near you.',
     tintColor: '#AE6BCF',
@@ -77,7 +73,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     },
   },
   'Games': {
-    slug: 'games',
     description:
       'From tabletop strategy nights and trivia to co-op tournaments and indie playtests, find a table to join.',
     tintColor: '#AF7A35',
@@ -105,7 +100,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     },
   },
   'Tech': {
-    slug: 'tech',
     description:
       'Join a weekend hackathon, jam on product architecture, and meet builders working across systems, web, and hardware.',
     tintColor: '#5773CF',
@@ -134,7 +128,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     },
   },
   'Food & Drink': {
-    slug: 'food',
     description:
       'From morning espresso tastings to supper clubs and popup kitchens, share great food and conversation with old and new friends.',
     tintColor: '#D58530',
@@ -160,7 +153,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     },
   },
   'AI': {
-    slug: 'ai',
     description:
       'Join a build night, explore model evaluation and agent systems, and connect with practitioners shipping applied AI.',
     tintColor: '#D96D9B',
@@ -194,7 +186,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     },
   },
   'Arts & Culture': {
-    slug: 'arts',
     description:
       'Whether it’s painting workshops, ceramic studios, or gallery openings, join sessions to create and connect with fellow makers.',
     tintColor: '#AEA73C',
@@ -221,7 +212,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     },
   },
   'Fitness': {
-    slug: 'fitness',
     description:
       'From group training sessions to pickleball matches and mobility clinics, take part in events that keep you moving.',
     tintColor: '#5DA3C9',
@@ -246,7 +236,6 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
     },
   },
   'Wellness': {
-    slug: 'wellness',
     description:
       'Discover wellness gatherings around you. Join mindfulness walks, breathwork, yoga, and longevity conversations.',
     tintColor: '#73AFBB',
@@ -280,16 +269,12 @@ const details: Record<EventCategoryName, Omit<EventCategoryMeta, 'name'>> = {
   },
 }
 
-export const EVENT_CATEGORIES: EventCategoryMeta[] = eventCategories.map(name => ({
-  name, ...details[name],
+export const EVENT_CATEGORIES: EventCategoryMeta[] = categoryRoutes.map(route => ({
+  ...route, ...details[route.name],
 }))
 
 export function findCategoryBySlug(slug: string | undefined): EventCategoryMeta | undefined {
   if (!slug) return undefined
   const normalized = slug.toLowerCase()
-  return EVENT_CATEGORIES.find(
-    (item) =>
-      item.slug === normalized ||
-      item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === normalized
-  )
+  return EVENT_CATEGORIES.find(item => item.slug === normalized || item.alias === normalized)
 }

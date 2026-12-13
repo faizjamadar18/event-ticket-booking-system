@@ -1,3 +1,4 @@
+import { appRoutes } from '../../backend/src/shared/routes'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { BookingDialog } from './BookingDialog'
 import { CategoryGrid } from './Discovery'
@@ -171,7 +172,7 @@ function EventEditor({ action, cancel, saved }: { action: Action; cancel: () => 
         payload = { seats: Number(form.get('seats')) }
       }
       const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-      if (response.status === 401) { navigate('/login', { replace: true }); return }
+      if (response.status === 401) { navigate(appRoutes.login, { replace: true }); return }
       await readResponse(response)
       saved()
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to save changes') }
@@ -267,8 +268,8 @@ export function CreateEvent() {
   const navigate = useNavigate()
   return <div className="create-page">
     <h1 className="sr-only">Create event</h1>
-    <EventEditor action={{ kind: 'create' }} cancel={() => navigate('/dashboard/manage')}
-      saved={() => navigate('/dashboard/manage', { replace: true })} />
+    <EventEditor action={{ kind: 'create' }} cancel={() => navigate(appRoutes.manage)}
+      saved={() => navigate(appRoutes.manage, { replace: true })} />
   </div>
 }
 
@@ -305,7 +306,7 @@ export function Events({ manage }: { manage: boolean }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tickets }),
       })
-      if (response.status === 401) { navigate('/login', { replace: true }); return }
+      if (response.status === 401) { navigate(appRoutes.login, { replace: true }); return }
       if (response.status === 409) refreshEvents()
       await readResponse(response)
       const bookedId = bookingEvent.id
@@ -331,7 +332,7 @@ export function Events({ manage }: { manage: boolean }) {
           manage ? [] : loadBookings(signal),
         ])
         if (signal.aborted) return
-        if (response.status === 401) { navigate('/login', { replace: true }); return }
+        if (response.status === 401) { navigate(appRoutes.login, { replace: true }); return }
         await readResponse(response)
         const data: EventData[] = await response.json()
         const bookedIds = new Set(history.filter(row => row.remainingTickets > 0).map(row => row.event.id))
@@ -343,7 +344,7 @@ export function Events({ manage }: { manage: boolean }) {
       } catch (err) {
         if (controller.signal.aborted) return
         setBookingEvent(null)
-        if (err instanceof Response && err.status === 401) navigate('/login', { replace: true })
+        if (err instanceof Response && err.status === 401) navigate(appRoutes.login, { replace: true })
         else setError(err instanceof Error ? err.message : 'Unable to load events')
       }
     }
@@ -365,7 +366,7 @@ export function Events({ manage }: { manage: boolean }) {
         <h2>Upcoming events</h2>
         <EventSearch apply={setQuery} venues={[...new Set(catalogue.map(event => event.venue))].sort()} />
       </div>
-      {confirmation && <p className="booking-notice" role="status">{confirmation} <Link to="/dashboard">View tickets</Link></p>}
+      {confirmation && <p className="booking-notice" role="status">{confirmation} <Link to={appRoutes.dashboard}>View tickets</Link></p>}
     </>}
     {manage && action && <EventEditorDialog
       title={action.kind === 'create' ? 'Create event' : action.kind === 'edit' ? 'Edit event' : action.kind === 'delete' ? 'Delete event' : 'Add seats'}

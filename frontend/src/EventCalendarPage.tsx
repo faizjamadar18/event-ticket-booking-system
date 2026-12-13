@@ -1,3 +1,4 @@
+import { appRoutes } from '../../backend/src/shared/routes'
 import { GatherWordmark } from './GatherEmblem'
 import { useState, type CSSProperties } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -35,19 +36,19 @@ function formatNavClock(): string {
 function EventCalendarNav({ clock, signedIn }: { clock: string; signedIn: boolean | null }) {
   return (
     <header className="gather-cal-nav">
-      <Link className="gather-cal-nav-brand" to="/" aria-label="Gather Home"><GatherWordmark /></Link>
+      <Link className="gather-cal-nav-brand" to={appRoutes.home} aria-label="Gather Home"><GatherWordmark /></Link>
 
       <div className="gather-cal-nav-right">
         {clock && <span className="gather-cal-nav-clock">{clock}</span>}
-        <Link className="gather-cal-nav-link" to="/">
+        <Link className="gather-cal-nav-link" to={appRoutes.home}>
           Discover Events
         </Link>
         {signedIn === true ? (
-          <Link className="gather-cal-nav-signin" to="/dashboard">
+          <Link className="gather-cal-nav-signin" to={appRoutes.dashboard}>
             Dashboard
           </Link>
         ) : signedIn === false ? (
-          <Link className="gather-cal-nav-signin" to="/login">
+          <Link className="gather-cal-nav-signin" to={appRoutes.login}>
             Sign in
           </Link>
         ) : null}
@@ -197,7 +198,7 @@ function EventCalendarView({ event, signedIn }: { event: PublicEvent; signedIn: 
         body: JSON.stringify({ tickets }),
       })
       if (response.status === 401) {
-        navigate('/login', { replace: true })
+        navigate(appRoutes.login, { replace: true })
         return
       }
       if (!response.ok) {
@@ -272,7 +273,7 @@ function EventCalendarView({ event, signedIn }: { event: PublicEvent; signedIn: 
                     d="M7.325 2.7c.312-.633.469-.95.717-.95.249 0 .405.317.718.95l1.3 2.635c.092.185.137.277.217.335s.182.073.386.103l2.908.422c.699.102 1.048.153 1.125.39.077.236-.176.482-.681.975L11.91 9.611c-.148.144-.221.216-.252.31-.03.094-.013.195.022.398l.497 2.897c.119.696.179 1.044-.022 1.19-.202.146-.514-.018-1.14-.347l-2.6-1.367c-.183-.096-.274-.144-.373-.144s-.19.048-.372.144l-2.601 1.367c-.625.33-.938.493-1.139.347s-.141-.494-.022-1.19l.497-2.897c.035-.203.052-.304.021-.398s-.104-.166-.251-.31L2.07 7.56c-.505-.493-.758-.74-.681-.976s.426-.287 1.125-.389l2.908-.422c.204-.03.306-.045.386-.103s.125-.15.216-.335z"
                   />
                 </svg>
-                <Link className="gather-cal-featured-link" to="/#categories">
+                <Link className="gather-cal-featured-link" to={appRoutes.home + '#categories'}>
                   <span>
                     Featured in{' '}
                     <span className="gather-cal-featured-name">{event.category}</span>
@@ -369,7 +370,7 @@ export function EventCalendarPage() {
         <EventCalendarNav clock={formatNavClock()} signedIn={signedIn} />
         <div className="gather-cal-container gather-cal-error-box">
           <p role="alert">{error}</p>
-          <Link className="gather-cal-nav-link" to="/">Discover Events</Link>
+          <Link className="gather-cal-nav-link" to={appRoutes.home}>Discover Events</Link>
         </div>
       </main>
     )

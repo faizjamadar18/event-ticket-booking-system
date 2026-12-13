@@ -1,3 +1,4 @@
+import { appRoutes } from '../../backend/src/shared/routes'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ClosingMatrix } from './components/ClosingMatrix'
@@ -22,9 +23,9 @@ export function Landing() {
   }, [events, error])
   const closingRef = useRef<HTMLDivElement>(null)
   const signedIn = useSignedIn()
-  const registerTo = signedIn ? '/dashboard' : '/register'
+  const registerTo = signedIn ? appRoutes.dashboard : appRoutes.register
 
-  const accountLink = signedIn ? { to: '/dashboard', children: 'Dashboard' } : { to: '/login', children: 'Sign in' }
+  const accountLink = signedIn ? { to: appRoutes.dashboard, children: 'Dashboard' } : { to: appRoutes.login, children: 'Sign in' }
 
   return (
     <div id="top" className="gather-landing gather-home">
@@ -33,7 +34,7 @@ export function Landing() {
       </a>
 
       <header className="gather-topnav">
-        <Link className="gather-brand-logo" to="/" aria-label="Gather Home"><GatherWordmark /></Link>
+        <Link className="gather-brand-logo" to={appRoutes.home} aria-label="Gather Home"><GatherWordmark /></Link>
 
         {signedIn !== null && <Link className="gather-signin-btn" {...accountLink} />}
       </header>

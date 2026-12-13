@@ -1,3 +1,4 @@
+import { appRoutes } from '../../backend/src/shared/routes'
 import { useEffect, useRef, useState } from 'react'
 import { usePublicEvents, type PublicEvent } from './publicEvents'
 import { Link, useNavigate } from 'react-router-dom'
@@ -93,7 +94,7 @@ export function MyBookings() {
         })
         if (controller.signal.aborted) return
         if (response.status === 401) {
-          navigate('/login', { replace: true })
+          navigate(appRoutes.login, { replace: true })
           return
         }
         if (!response.ok) {
@@ -128,7 +129,7 @@ export function MyBookings() {
       }
     } catch (cause) {
       if (controller.signal.aborted) return
-      if (cause instanceof Response && cause.status === 401) navigate('/login', { replace: true })
+      if (cause instanceof Response && cause.status === 401) navigate(appRoutes.login, { replace: true })
       else setCancelError('Refresh this page to check your remaining tickets before cancelling again.')
     } finally {
       cancelRequest.current = null
@@ -144,7 +145,7 @@ export function MyBookings() {
         if (!controller.signal.aborted) setBookings(rows)
       } catch (cause) {
         if (controller.signal.aborted) return
-        if (cause instanceof Response && cause.status === 401) navigate('/login', { replace: true })
+        if (cause instanceof Response && cause.status === 401) navigate(appRoutes.login, { replace: true })
         else setError('Unable to load your bookings. Refresh to try again.')
       }
     }
@@ -184,7 +185,7 @@ export function MyBookings() {
     {!error && bookings === null && <p role="status">Loading bookings…</p>}
     {bookings && !ordered.length && <div className="empty">
       <p>{past ? 'No past events yet.' : 'No upcoming bookings.'}</p>
-      {!past && <Link className="pill" to="/dashboard/discover">Discover events</Link>}
+      {!past && <Link className="pill" to={appRoutes.discover}>Discover events</Link>}
     </div>}
     <div className="booked-list">{[...byDay.entries()].map(([dayKey, dayGroups]) => {
       const firstDate = new Date(dayGroups[0][0].event.startsAt)
