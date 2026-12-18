@@ -1,0 +1,6 @@
+interface:
+  display_name: "Implementation Spec"
+  short_description: "Turn a feature brief into steps of one TDD cycle each"
+
+policy:
+  allow_implicit_invocation: false

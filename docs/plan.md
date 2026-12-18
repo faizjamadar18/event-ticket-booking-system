@@ -57,5 +57,5 @@ Throughout development, write meaningful tests first, make them pass, and refact
 - [x] Run the final test suite and include its results in the [test report](test-report.md).
 - [x] Document the project, local setup and run commands for both applications in the root README.
 - [x] Add screenshots of the finished application and finalize **My AI Usage** with tools used, concrete examples and the candidate's reflection on their impact.
-- [ ] Archive every AI session under `prompts/` as an original export or public share link. If a tool cannot export or store history, include a complete verbatim copy and name the tool. Limit redactions to credentials, personal information and local paths.
-- [ ] Confirm the first commit postdates receipt of the assessment. Submit the public repository link or create, verify and submit a Git bundle containing all deliverables.
+- [x] Archive every AI session under `prompts/` as an original export or public share link. If a tool cannot export or store history, include a complete verbatim copy and name the tool. Limit redactions to credentials, personal information and local paths.
+- [x] Confirm the first commit postdates receipt of the assessment. Submit the public repository link or create, verify and submit a Git bundle containing all deliverables.
